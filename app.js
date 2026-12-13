@@ -40,6 +40,7 @@
     document.querySelectorAll('[data-business]').forEach(b=>{const active=b.dataset.business===state.businessState;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
     document.querySelectorAll('[data-christmas-note]').forEach(b=>{const active=b.dataset.christmasNote===state.christmasNote;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
     const character=state.mode==='nailong',festive=state.mode==='christmas';$('textAppearance').hidden=character||festive;$('dotsRow').hidden=festive;
+    document.body.classList.toggle('christmas-mode',festive);
     $('display').setAttribute('role',character?'button':'img');
     if(character){$('display').tabIndex=0;$('display').setAttribute('aria-label','奶龙待机，点击大笑（无声）');}
     else $('display').removeAttribute('tabindex');
@@ -88,12 +89,19 @@
   let width=0,height=0,pitch=4,dirty=true,cacheKey='',points=[],emojiPoints=[],rasterW=0,rasterH=0,bgPattern=null,scrollOrigin=performance.now(),lastFrame=0,fontReady=false,renderPitch=4;
   const drawEmoji=E.createPainter(()=>{dirty=true;},()=>toast('表情素材加载失败，请重新加载或下载新版离线版'));
   const drawChristmas=X.createRenderer(),reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let christmasInsets=null;
   if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',invalidate);else if(reducedMotion.addListener)reducedMotion.addListener(invalidate);
   function invalidate(){dirty=true;cacheKey='';scrollOrigin=performance.now();}
   function characterReady(){return characterImage.complete&&characterImage.naturalWidth===1536&&characterImage.naturalHeight===2288;}
   characterImage.addEventListener('load',()=>{invalidate();if(!characterReady())toast('奶龙素材尺寸不正确，请重新下载离线版或联网更新');});
   characterImage.addEventListener('error',()=>{invalidate();toast('奶龙素材加载失败，请联网重试或重新下载离线版');});
-  function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(1,Math.round(rect.width));height=Math.max(1,Math.round(rect.height));const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);pitch=Math.max(2.8,Math.min(6,width/170,height/75));const pattern=document.createElement('canvas');pattern.width=pattern.height=Math.round(pitch*dpr);const p=pattern.getContext('2d');p.fillStyle='#b5ce8620';const dot=Math.max(.6,pitch*dpr*.15);p.fillRect(0,0,dot,dot);bgPattern=ctx.createPattern(pattern,'repeat');dirty=true;cacheKey='';}
+  function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(1,Math.round(rect.width));height=Math.max(1,Math.round(rect.height));const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);pitch=Math.max(2.8,Math.min(6,width/170,height/75));const pattern=document.createElement('canvas');pattern.width=pattern.height=Math.round(pitch*dpr);const p=pattern.getContext('2d');p.fillStyle='#b5ce8620';const dot=Math.max(.6,pitch*dpr*.15);p.fillRect(0,0,dot,dot);bgPattern=ctx.createPattern(pattern,'repeat');dirty=true;cacheKey='';
+    christmasInsets=null;
+    if(presenting&&state.mode==='christmas'){
+      const safe=$('christmasSafeArea').getBoundingClientRect();
+      christmasInsets={left:safe.left-rect.left,top:safe.top-rect.top,right:rect.right-safe.right,bottom:rect.bottom-safe.bottom};
+    }
+  }
   if(window.ResizeObserver)new ResizeObserver(resize).observe($('screen'));else window.addEventListener('resize',resize);
   function content(){
     if(state.mode==='text')return state.text||' ';
@@ -123,7 +131,7 @@
   function frame(now){requestAnimationFrame(frame);const festive=state.mode==='christmas';if(document.hidden||now-lastFrame<(festive?62:48))return;lastFrame=now;
     if(festive){
       const moving=state.christmasMotion&&!reducedMotion.matches;if(!dirty&&!moving)return;
-      canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady);
+      canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady,christmasInsets);
       if(dirty){
         delete canvas.dataset.animation;
         const note=state.christmasNote.trim(),label=X.title+(note?' · '+note:'');
