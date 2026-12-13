@@ -36,3 +36,7 @@ body.present #display{left:16px;top:16px;width:calc(100% - 32px);height:calc(100
 .emoji-credit{font-size:10px;color:#7b8075;line-height:1.6;margin-top:-8px}.emoji-credit a{color:inherit;text-underline-offset:2px}
 .pixel-emoji{image-rendering:crisp-edges;image-rendering:pixelated}
 body.present .emoji-credit{display:none}
+.festive-nav>span{color:#a36642}.festive-nav.active{background:#f7e8df;color:#843d37}
+.festive-heading{display:flex;align-items:center;gap:12px;background:#152542;color:#fff3dc;border-radius:10px;padding:13px 14px;margin-bottom:18px}
+.festive-heading>span{color:#ffd176;font-size:26px;line-height:1}.festive-heading small,.festive-heading strong{display:block}.festive-heading small{color:#b7c8e4;font-size:9px;letter-spacing:.12em;margin-bottom:4px}.festive-heading strong{font-size:15px}
+.festive-presets{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.festive-presets button{border:1px solid #d4d9e5;border-radius:7px;background:#f0f2f9;color:#293955;font-size:11px;padding:7px 9px}.festive-presets button.selected{border-color:#26735e;background:#e1f2e9;color:#17483c}

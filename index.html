@@ -21,8 +21,9 @@
       <button data-mode="badge" class="nav-item"><span>▣</span>电子工牌<small>06</small></button>
       <button data-mode="nailong" class="nav-item"><span>☺</span>奶龙模式<small>07</small></button>
       <button data-mode="business" class="nav-item"><span>◈</span>营业状态<small>08</small></button>
+      <button data-mode="christmas" class="nav-item festive-nav"><span aria-hidden="true">✦</span>圣诞模式<small>09</small></button>
     </nav>
-    <div class="sidebar-bottom"><span class="live-dot"></span><span id="connection">本地优先 · 隐私留在设备</span><div class="edition">DESIGNED FOR A SECOND LIFE<br>坚果像素屏 / v1.3.1</div></div>
+    <div class="sidebar-bottom"><span class="live-dot"></span><span id="connection">本地优先 · 隐私留在设备</span><div class="edition">DESIGNED FOR A SECOND LIFE<br>坚果像素屏 / v1.4.0</div></div>
   </aside>
   <main>
     <header class="topbar"><span>你的桌面，有一点不一样。</span><div><button class="quiet" id="download">↓ 离线版</button><button class="quiet" id="share">↗ 分享配置</button></div></header>
@@ -64,13 +65,21 @@
             <section data-panel="status" hidden><label for="status">当前状态</label><select id="status"><option>专注中</option><option>开会中</option><option>写作中</option><option>休息中</option><option>请勿打扰</option><option>欢迎交流</option></select><label for="note">补充一句</label><input id="note" maxlength="100" placeholder="请稍后再来"></section>
             <section data-panel="badge" hidden><label for="name">你的姓名</label><input id="name" maxlength="30"><label for="role">身份 / 职位</label><input id="role" maxlength="50"><label for="organization">机构 / 个性签名</label><input id="organization" maxlength="80"></section>
             <section data-panel="nailong" hidden><div class="info-box">点击屏幕里的奶龙，大笑一下！<br>无声音 · 支持离线 · 笑完自动回到待机</div><button id="laugh" class="primary">让奶龙大笑 ☺</button><p class="field-help">素材来自 <a href="https://github.com/timerring/codex-pet-naiwa" target="_blank" rel="noopener noreferrer">codex-pet-naiwa</a>，角色相关权利归原权利人。全屏也可点击；键盘 Enter / 空格同样可用。</p></section>
+            <section data-panel="christmas" hidden>
+              <div class="festive-heading"><span aria-hidden="true">✦</span><div><small>HOLIDAY EDITION</small><strong>Merry Christmas</strong></div></div>
+              <label for="christmasNote">自定义状态 <span>可留空</span></label>
+              <input id="christmasNote" type="text" maxlength="32" placeholder="例如：Working 或 写作中" aria-describedby="christmasHelp">
+              <div id="christmasPresets" class="festive-presets" role="group" aria-label="圣诞状态快捷选项"><button type="button" data-christmas-note="Working">Working</button><button type="button" data-christmas-note="Not available">Not available</button><button type="button" data-christmas-note="Back soon">Back soon</button><button type="button" data-christmas-note="">清空</button></div>
+              <p id="christmasHelp" class="field-help">最多 32 个字符，状态显示在祝福下方。</p>
+              <div class="toggle-row"><div><label for="christmasMotion">节日动画</label><p>飘雪、闪星、彩灯和挥手 · 无声</p></div><input id="christmasMotion" class="toggle" type="checkbox" role="switch"></div>
+            </section>
             <div id="textAppearance">
             <div class="control-group"><label>文字颜色 <span id="colorLabel">#B8F56B</span></label><div class="swatches" id="swatches"><button data-color="#b8f56b" style="--swatch:#b8f56b" aria-label="嫩芽绿"></button><button data-color="#ffca73" style="--swatch:#ffca73" aria-label="琥珀黄"></button><button data-color="#bfb2f5" style="--swatch:#bfb2f5" aria-label="浅紫色"></button><button data-color="#80d9ec" style="--swatch:#80d9ec" aria-label="天空蓝"></button><button data-color="#ff8e9b" style="--swatch:#ff8e9b" aria-label="珊瑚粉"></button><label class="custom-color" title="自定义颜色"><input id="color" type="color" aria-label="自定义文字颜色"><span>＋</span></label></div></div>
             <div class="control-group"><label for="size">像素字号 <span id="sizeLabel">24</span></label><input id="size" type="range" min="12" max="48" step="1"><div class="range-ends"><span>细腻</span><span>醒目</span></div></div>
             <div class="toggle-row"><div><label for="scroll">滚动字幕</label><p>让文字流动起来</p></div><input id="scroll" class="toggle" type="checkbox" role="switch"></div>
             <div id="scrollOptions" hidden><label for="speed">滚动速度 <span id="speedLabel">35</span></label><input id="speed" type="range" min="5" max="100"><label for="direction">滚动方向</label><select id="direction"><option value="left">向左 ←</option><option value="right">向右 →</option></select></div>
             </div>
-            <div class="toggle-row"><div><label for="dots">点阵底纹</label><p>保留一点复古质感</p></div><input id="dots" class="toggle" type="checkbox" role="switch"></div>
+            <div class="toggle-row" id="dotsRow"><div><label for="dots">点阵底纹</label><p>保留一点复古质感</p></div><input id="dots" class="toggle" type="checkbox" role="switch"></div>
             <div class="toggle-row" id="soundRow" hidden><div><label for="sound">完成提示音</label><p>仅页面活跃时可靠，需先点击开始</p></div><input id="sound" class="toggle" type="checkbox" role="switch"></div>
             <button id="resetSettings" class="reset-button">↻ 恢复默认设置</button>
           </div>
@@ -86,5 +95,5 @@
 <dialog id="shareDialog"><h2>把显示内容带到手机</h2><p>复制链接发给手机，打开即可导入当前配置。它不会实时同步后续修改。</p><textarea id="shareUrl" rows="4" readonly aria-label="配置分享链接"></textarea><p>链接包含你填写的文字，请只分享给需要的人。</p><button id="copyLink" class="primary">复制链接</button><button id="closeShare" class="secondary">关闭</button></dialog>
 <img id="nailongSprite" src="assets/naiwa.webp" hidden alt="" aria-hidden="true">
 <div id="wakeMedia" hidden data-webm="assets/wake.webm" data-mp4="assets/wake.mp4"></div>
-<script src="core.js"></script><script src="emoji-data.js"></script><script src="emoji.js"></script><script src="display.js"></script><script src="wake.js"></script><script src="app.js"></script>
+<script src="core.js"></script><script src="emoji-data.js"></script><script src="emoji.js"></script><script src="display.js"></script><script src="christmas.js"></script><script src="wake.js"></script><script src="app.js"></script>
 </body></html>

@@ -1,0 +1,68 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path'),fs=require('node:fs/promises');
+const {pathToFileURL}=require('node:url');
+const url=process.env.JIANGUO_TEST_URL||'http://localhost:4173/jianguo/';
+const output=path.resolve(__dirname,'../test-results');
+
+async function label(page,want){await page.waitForFunction(want=>document.querySelector('#display').getAttribute('aria-label')===want,want);}
+async function picture(page){return page.locator('#display').evaluate(c=>c.toDataURL());}
+async function orientation(page,want){await page.waitForFunction(want=>document.querySelector('#display').dataset.christmasLayout===want,want);}
+(async()=>{
+  await fs.mkdir(output,{recursive:true});
+  const browser=await chromium.launch({executablePath:process.env.JIANGUO_BROWSER_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+  const errors=[];
+  try{
+    const context=await browser.newContext({viewport:{width:936,height:432}}),p=await context.newPage();
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.goto(url);await p.locator('[data-mode=christmas]').click({timeout:5000});
+    await label(p,'Merry Christmas');
+    for(const preset of ['Working','Not available','Back soon','']){
+      await p.locator(`[data-christmas-note="${preset}"]`).click();
+      await label(p,preset?'Merry Christmas · '+preset:'Merry Christmas');
+      assert.equal(await p.locator('#christmasNote').inputValue(),preset);
+    }
+    await p.locator('#christmasNote').fill('写作中 · Writing');await label(p,'Merry Christmas · 写作中 · Writing');
+    await p.locator('#share').click();const share=await p.locator('#shareUrl').inputValue();await p.locator('#closeShare').click();
+    const fresh=await browser.newContext({reducedMotion:'reduce'}),shared=await fresh.newPage();
+    await shared.goto(share);await label(shared,'Merry Christmas · 写作中 · Writing');
+    await shared.evaluate(()=>document.fonts.ready);await shared.waitForTimeout(200);
+    const reduced=await picture(shared);await shared.waitForTimeout(350);assert.equal(await picture(shared),reduced);
+    await fresh.close();
+    await p.locator('#christmasMotion').uncheck();await p.reload();
+    assert.equal(await p.locator('#christmasNote').inputValue(),'写作中 · Writing');assert.equal(await p.locator('#christmasMotion').isChecked(),false);
+    await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(180);
+    const still=await picture(p);await p.waitForTimeout(320);assert.equal(await picture(p),still);
+    await p.locator('#christmasMotion').check();const moving=await picture(p);await p.waitForTimeout(410);assert.notEqual(await picture(p),moving);
+    await p.locator('[data-christmas-note="Working"]').click();
+    await p.locator('#present').click();await orientation(p,'landscape');
+    for(const view of [{width:936,height:432},{width:640,height:360},{width:390,height:844}]){
+      await p.setViewportSize(view);await orientation(p,view.width>view.height?'landscape':'portrait');
+      await p.waitForFunction(()=>document.getElementById('presentBar').classList.contains('dim'));
+      // Resizing clears a canvas before its next paint. Prove the visible scene
+      // has actually returned, including the tree, Santa and gold lettering.
+      await p.waitForFunction(()=>{
+        const c=document.getElementById('display'),b=c.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
+        if(c.width!==Math.round(Math.round(b.width)*dpr)||c.height!==Math.round(Math.round(b.height)*dpr))return false;
+        const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        let tree=0,santa=0,gold=0;
+        for(let i=0;i<d.length;i+=16){const r=d[i],g=d[i+1],b=d[i+2];if(r===42&&g===177&&b===139)tree++;if(r===232&&g===83&&b===103)santa++;if(r===255&&g===209&&b===118)gold++;}
+        return tree>20&&santa>20&&gold>20;
+      });
+      await p.screenshot({path:path.join(output,`christmas-${view.width}.png`)});
+      const bounds=await p.locator('#display').boundingBox();assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=view.width&&bounds.y+bounds.height<=view.height);
+    }
+    await p.keyboard.press('Escape');await p.waitForFunction(()=>!document.body.classList.contains('present'));
+    await p.locator('[data-mode=business]').click();assert.equal(await p.locator('[data-panel=business]').isVisible(),true);
+    await p.locator('[data-mode=christmas]').click();await label(p,'Merry Christmas · Working');
+    await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+    await context.setOffline(true);await p.reload();await label(p,'Merry Christmas · Working');await context.close();
+
+    const offline=await browser.newContext({offline:true}),file=await offline.newPage(),requests=[];
+    file.on('pageerror',e=>errors.push(e.message));file.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
+    await file.goto(pathToFileURL(path.resolve(__dirname,'../dist/坚果像素屏-离线版.html')).href);
+    await file.locator('[data-mode=christmas]').click();await file.locator('[data-christmas-note="Not available"]').click();await label(file,'Merry Christmas · Not available');
+    assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
+    console.log('圣诞验收通过：标题大小写／4 个预设／自定义／保存和分享／动画开关和系统减弱动效／横竖屏全屏／网页缓存和单文件零网络');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1);});

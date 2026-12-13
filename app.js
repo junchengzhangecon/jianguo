@@ -1,7 +1,7 @@
 (function(){
   'use strict';
-  const C=window.JianguoCore,D=window.JianguoDisplay,E=window.JianguoEmoji,$=id=>document.getElementById(id);
-  const labels={text:['像素文字','TEXT MODE'],clock:['像素时钟','CLOCK MODE'],timer:['倒计时','COUNTDOWN'],pomodoro:['番茄钟','POMODORO'],status:['工作状态','STATUS MODE'],badge:['电子工牌','ID BADGE'],nailong:['奶龙模式','NAILONG · SILENT'],business:['营业状态','BUSINESS STATUS']};
+  const C=window.JianguoCore,D=window.JianguoDisplay,E=window.JianguoEmoji,X=window.JianguoChristmas,$=id=>document.getElementById(id);
+  const labels={text:['像素文字','TEXT MODE'],clock:['像素时钟','CLOCK MODE'],timer:['倒计时','COUNTDOWN'],pomodoro:['番茄钟','POMODORO'],status:['工作状态','STATUS MODE'],badge:['电子工牌','ID BADGE'],nailong:['奶龙模式','NAILONG · SILENT'],business:['营业状态','BUSINESS STATUS'],christmas:['圣诞模式','HOLIDAY EDITION']};
   let laughStarted=null;
   let storageOK=true,phase='work',count=0,presenting=false,audio=null;
   function read(k){try{return JSON.parse(localStorage.getItem(k));}catch(_){storageOK=false;return null;}}
@@ -17,7 +17,7 @@
   let toastID;
   function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastID);toastID=setTimeout(()=>$('toast').classList.remove('show'),4200);}
   function persist(){write('jianguo.state.v1',state);write('jianguo.timers.v1',{timer,pomo,phase,count});}
-  const fieldIDs=['text','color','size','speed','scroll','direction','dots','minutes','work','rest','name','role','organization','status','note','sound','businessLang','businessNote','businessEmoji'];
+  const fieldIDs=['text','color','size','speed','scroll','direction','dots','minutes','work','rest','name','role','organization','status','note','sound','businessLang','businessNote','businessEmoji','christmasNote','christmasMotion'];
   const isScrolling=()=>state.mode==='business'?state.businessScroll:state.scroll;
   function icon(value){const img=document.createElement('img'),token=E.tokenize(value).find(t=>t.type==='emoji');img.alt='';img.width=img.height=24;img.className='pixel-emoji';img.hidden=true;if(token)E.pixelURL(token.key).then(url=>{img.src=url;img.hidden=false;},()=>{img.title='表情未加载，请重新打开页面';});return img;}
   C.businessPresets.forEach(p=>{const b=document.createElement('button');b.type='button';b.dataset.business=p.id;b.append(icon(p.emoji));const label=document.createElement('span'),zh=document.createElement('strong'),en=document.createElement('small');zh.textContent=p.zh;en.textContent=p.en;label.append(zh,en);b.append(label);$('businessPresets').append(b);});
@@ -38,7 +38,8 @@
     $('colorLabel').textContent=state.color.toUpperCase();$('sizeLabel').textContent=state.size;$('speedLabel').textContent=state.speed;
     $('scroll').checked=isScrolling();$('scrollOptions').hidden=!isScrolling();
     document.querySelectorAll('[data-business]').forEach(b=>{const active=b.dataset.business===state.businessState;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
-    const character=state.mode==='nailong';$('textAppearance').hidden=character;
+    document.querySelectorAll('[data-christmas-note]').forEach(b=>{const active=b.dataset.christmasNote===state.christmasNote;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
+    const character=state.mode==='nailong',festive=state.mode==='christmas';$('textAppearance').hidden=character||festive;$('dotsRow').hidden=festive;
     $('display').setAttribute('role',character?'button':'img');
     if(character){$('display').tabIndex=0;$('display').setAttribute('aria-label','奶龙待机，点击大笑（无声）');}
     else $('display').removeAttribute('tabindex');
@@ -61,6 +62,7 @@
     updatePanels();invalidate();persist();
   }));
   ['minutes','work','rest'].forEach(id=>$(id).addEventListener('change',()=>{$(id).value=state[id];}));
+  $('christmasPresets').addEventListener('click',e=>{const b=e.target.closest('[data-christmas-note]');if(!b)return;$('christmasNote').value=state.christmasNote=b.dataset.christmasNote;updatePanels();invalidate();persist();});
   $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;state.mode=b.dataset.mode;laughStarted=null;updatePanels();invalidate();persist();});
   $('swatches').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;state.color=b.dataset.color;$('color').value=state.color;updatePanels();invalidate();persist();});
   document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
@@ -85,6 +87,8 @@
   const canvas=$('display'),ctx=canvas.getContext('2d'),raster=document.createElement('canvas'),rctx=raster.getContext('2d',{willReadFrequently:true}),characterImage=$('nailongSprite');
   let width=0,height=0,pitch=4,dirty=true,cacheKey='',points=[],emojiPoints=[],rasterW=0,rasterH=0,bgPattern=null,scrollOrigin=performance.now(),lastFrame=0,fontReady=false,renderPitch=4;
   const drawEmoji=E.createPainter(()=>{dirty=true;},()=>toast('表情素材加载失败，请重新加载或下载新版离线版'));
+  const drawChristmas=X.createRenderer(),reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',invalidate);else if(reducedMotion.addListener)reducedMotion.addListener(invalidate);
   function invalidate(){dirty=true;cacheKey='';scrollOrigin=performance.now();}
   function characterReady(){return characterImage.complete&&characterImage.naturalWidth===1536&&characterImage.naturalHeight===2288;}
   characterImage.addEventListener('load',()=>{invalidate();if(!characterReady())toast('奶龙素材尺寸不正确，请重新下载离线版或联网更新');});
@@ -116,7 +120,20 @@
   }
   function startLaugh(){if(state.mode!=='nailong')return;if(!characterReady()){toast('奶龙素材尚未加载成功，请稍候或重新加载页面');return;}laughStarted=performance.now();dirty=true;}
   $('laugh').addEventListener('click',startLaugh);
-  function frame(now){requestAnimationFrame(frame);if(document.hidden||now-lastFrame<48)return;lastFrame=now;if(!dirty&&!(state.mode==='nailong'?laughStarted!==null:isScrolling()))return;
+  function frame(now){requestAnimationFrame(frame);const festive=state.mode==='christmas';if(document.hidden||now-lastFrame<(festive?62:48))return;lastFrame=now;
+    if(festive){
+      const moving=state.christmasMotion&&!reducedMotion.matches;if(!dirty&&!moving)return;
+      canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady);
+      if(dirty){
+        delete canvas.dataset.animation;
+        const note=state.christmasNote.trim(),label=X.title+(note?' · '+note:'');
+        canvas.setAttribute('aria-label',label);$('screenReader').textContent=label;
+        $('previewInfo').textContent=moving?'圣诞模式 · 无声动画':'圣诞模式 · 静态展示';$('displayHint').textContent='像素圣诞贺卡 · 可自定义状态';
+      }
+      dirty=false;return;
+    }
+    delete canvas.dataset.christmasLayout;
+    if(!dirty&&!(state.mode==='nailong'?laughStarted!==null:isScrolling()))return;
     ctx.fillStyle=state.background;ctx.fillRect(0,0,width,height);
     if(state.dots&&bgPattern){ctx.fillStyle=bgPattern;ctx.fillRect(0,0,width,height);}
     if(state.mode==='nailong'){

@@ -40,6 +40,8 @@ const assert=require('node:assert/strict');
     await next.locator('[data-mode=business]').click();await next.locator('[data-business=break]').click();
     await next.waitForFunction(()=>document.getElementById('display').getAttribute('aria-label').includes('On Break'));
     assert.match(await next.evaluate(()=>JianguoEmoji.pixelURL(JianguoEmoji.tokenize('☕')[0].key)),/^data:image\/png;base64,/);
-    await ctx.close();console.log('升级验收通过：'+oldCache+' → '+target+' →关闭旧页激活→保留原文字→断网原仓库奶龙可用');
+    await next.locator('[data-mode=christmas]').click();await next.locator('[data-christmas-note="Back soon"]').click();
+    await next.waitForFunction(()=>document.getElementById('display').getAttribute('aria-label')==='Merry Christmas · Back soon');
+    await ctx.close();console.log('升级验收通过：'+oldCache+' → '+target+' →关闭旧页激活→保留原文字→断网奶龙、营业状态及圣诞模式可用');
   }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exit(1);});
