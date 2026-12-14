@@ -13,6 +13,16 @@ test('圣诞配置独立保存、分享，状态可以留空',()=>{
   assert.equal(Array.from(C.normalize({christmasNote:'节'.repeat(80)}).christmasNote).length,32);
 });
 
+test('雪橇慢速巡游、原地动画和经典无鹿可以保存并通过链接分享',()=>{
+  for(const christmasScene of ['patrol','park','classic']){
+    const s=C.decode(C.encode({mode:'christmas',christmasScene,christmasMotion:false}));
+    assert.equal(s.christmasScene,christmasScene);
+    assert.equal(s.christmasMotion,false);
+  }
+  assert.equal(C.normalize({mode:'christmas'}).christmasScene,'patrol');
+  assert.equal(C.normalize({christmasScene:'unknown'}).christmasScene,'patrol');
+});
+
 test('标题大小写固定，横屏和竖屏使用不同布局且保持等比',()=>{
   const X=require('../christmas.js');
   assert.equal(X.title,'Merry Christmas');

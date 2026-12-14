@@ -9,7 +9,7 @@
     {id:'closed',emoji:'🌙',zh:'今日打烊',en:'Closed for Today'},
     {id:'paused',emoji:'⏸️',zh:'暂停服务',en:'Out of Service'}
   ];
-  const defaults = {mode:'text',text:'认真工作\n好好生活',color:'#b8f56b',background:'#10130f',size:24,speed:35,scroll:false,direction:'left',dots:true,minutes:5,work:25,rest:5,name:'Juncheng Zhang',role:'RESEARCHER',organization:'保持好奇 · 持续探索',status:'专注中',note:'请稍后再来',sound:false,businessState:'open',businessLang:'both',businessNote:'',businessEmoji:true,businessScroll:true,christmasNote:'',christmasMotion:true};
+  const defaults = {mode:'text',text:'认真工作\n好好生活',color:'#b8f56b',background:'#10130f',size:24,speed:35,scroll:false,direction:'left',dots:true,minutes:5,work:25,rest:5,name:'Juncheng Zhang',role:'RESEARCHER',organization:'保持好奇 · 持续探索',status:'专注中',note:'请稍后再来',sound:false,businessState:'open',businessLang:'both',businessNote:'',businessEmoji:true,businessScroll:true,christmasNote:'',christmasMotion:true,christmasScene:'patrol'};
   const num=(v,d,min,max)=>Math.min(max,Math.max(min,Number.isFinite(Number(v))?Number(v):d));
   const text=(v,d,max)=>typeof v==='string'?Array.from(v).slice(0,max).join(''):d;
   function normalize(value){
@@ -27,7 +27,8 @@
       businessNote:text(s.businessNote,'',80),businessEmoji:typeof s.businessEmoji==='boolean'?s.businessEmoji:true,
       businessScroll:typeof s.businessScroll==='boolean'?s.businessScroll:true,
       christmasNote:text(s.christmasNote,'',32).replace(/[\r\n\t]/g,' '),
-      christmasMotion:typeof s.christmasMotion==='boolean'?s.christmasMotion:true};
+      christmasMotion:typeof s.christmasMotion==='boolean'?s.christmasMotion:true,
+      christmasScene:['patrol','park','classic'].includes(s.christmasScene)?s.christmasScene:d.christmasScene};
   }
   function businessText(s){const p=businessPresets.find(p=>p.id===s.businessState)||businessPresets[0];return (s.businessEmoji?p.emoji+' ':'')+(s.businessLang==='zh'?p.zh:s.businessLang==='en'?p.en:p.zh+' · '+p.en)+(s.businessNote?'\n'+s.businessNote:'');}
   function encode(s){return encodeURIComponent(JSON.stringify(normalize(s)));}

@@ -17,7 +17,7 @@
   let toastID;
   function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastID);toastID=setTimeout(()=>$('toast').classList.remove('show'),4200);}
   function persist(){write('jianguo.state.v1',state);write('jianguo.timers.v1',{timer,pomo,phase,count});}
-  const fieldIDs=['text','color','size','speed','scroll','direction','dots','minutes','work','rest','name','role','organization','status','note','sound','businessLang','businessNote','businessEmoji','christmasNote','christmasMotion'];
+  const fieldIDs=['text','color','size','speed','scroll','direction','dots','minutes','work','rest','name','role','organization','status','note','sound','businessLang','businessNote','businessEmoji','christmasNote','christmasMotion','christmasScene'];
   const isScrolling=()=>state.mode==='business'?state.businessScroll:state.scroll;
   function icon(value){const img=document.createElement('img'),token=E.tokenize(value).find(t=>t.type==='emoji');img.alt='';img.width=img.height=24;img.className='pixel-emoji';img.hidden=true;if(token)E.pixelURL(token.key).then(url=>{img.src=url;img.hidden=false;},()=>{img.title='表情未加载，请重新打开页面';});return img;}
   C.businessPresets.forEach(p=>{const b=document.createElement('button');b.type='button';b.dataset.business=p.id;b.append(icon(p.emoji));const label=document.createElement('span'),zh=document.createElement('strong'),en=document.createElement('small');zh.textContent=p.zh;en.textContent=p.en;label.append(zh,en);b.append(label);$('businessPresets').append(b);});
@@ -133,12 +133,13 @@
   function frame(now){requestAnimationFrame(frame);const festive=state.mode==='christmas';if(document.hidden||now-lastFrame<(festive?62:48))return;lastFrame=now;
     if(festive){
       const moving=state.christmasMotion&&!reducedMotion.matches;if(!dirty&&!moving)return;
-      canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady,christmasInsets);
+      canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady,christmasInsets,state.christmasScene);
       if(dirty){
         delete canvas.dataset.animation;
         const note=state.christmasNote.trim(),label=X.title+(note?' · '+note:'');
         canvas.setAttribute('aria-label',label);$('screenReader').textContent=label;
-        $('previewInfo').textContent=moving?'圣诞模式 · 无声动画':'圣诞模式 · 静态展示';$('displayHint').textContent='像素圣诞贺卡 · 可自定义状态';
+        const sceneLabel=({patrol:'慢速巡游',park:'原地动画',classic:'经典无鹿'})[state.christmasScene];
+        $('previewInfo').textContent=moving?'圣诞模式 · '+sceneLabel:'圣诞模式 · 静态展示';$('displayHint').textContent='像素圣诞贺卡 · 可自定义状态';
       }
       dirty=false;return;
     }

@@ -23,7 +23,7 @@
       <button data-mode="business" class="nav-item"><span>◈</span>营业状态<small>08</small></button>
       <button data-mode="christmas" class="nav-item festive-nav"><span aria-hidden="true">✦</span>圣诞模式<small>09</small></button>
     </nav>
-    <div class="sidebar-bottom"><span class="live-dot"></span><span id="connection">本地优先 · 隐私留在设备</span><div class="edition">DESIGNED FOR A SECOND LIFE<br>坚果像素屏 / v1.5.0</div></div>
+    <div class="sidebar-bottom"><span class="live-dot"></span><span id="connection">本地优先 · 隐私留在设备</span><div class="edition">DESIGNED FOR A SECOND LIFE<br>坚果像素屏 / v1.5.1</div></div>
   </aside>
   <main>
     <header class="topbar"><span>你的桌面，有一点不一样。</span><div><button class="quiet" id="download">↓ 离线版</button><button class="quiet" id="share">↗ 分享配置</button></div></header>
@@ -71,7 +71,10 @@
               <input id="christmasNote" type="text" maxlength="32" placeholder="例如：Working 或 写作中" aria-describedby="christmasHelp">
               <div id="christmasPresets" class="festive-presets" role="group" aria-label="圣诞状态快捷选项"><button type="button" data-christmas-note="Working">Working</button><button type="button" data-christmas-note="Not available">Not available</button><button type="button" data-christmas-note="Back soon">Back soon</button><button type="button" data-christmas-note="">清空</button></div>
               <p id="christmasHelp" class="field-help">最多 32 个字符，状态显示在祝福下方。</p>
-              <div class="toggle-row"><div><label for="christmasMotion">节日动画</label><p>飘雪、闪星、彩灯、小鹿拉雪橇和挥手 · 无声</p></div><input id="christmasMotion" class="toggle" type="checkbox" role="switch"></div>
+              <label for="christmasScene">展示方式</label>
+              <select id="christmasScene" aria-describedby="christmasSceneHelp"><option value="patrol">慢速巡游</option><option value="park">原地动画</option><option value="classic">经典无鹿</option></select>
+              <p id="christmasSceneHelp" class="field-help">巡游会反复向中央跑；原地不会横移；经典版不显示小鹿和雪橇。</p>
+              <div class="toggle-row"><div><label for="christmasMotion">节日动画</label><p>开启时无声播放；关闭则全静止。</p></div><input id="christmasMotion" class="toggle" type="checkbox" role="switch"></div>
             </section>
             <div id="textAppearance">
             <div class="control-group"><label>文字颜色 <span id="colorLabel">#B8F56B</span></label><div class="swatches" id="swatches"><button data-color="#b8f56b" style="--swatch:#b8f56b" aria-label="嫩芽绿"></button><button data-color="#ffca73" style="--swatch:#ffca73" aria-label="琥珀黄"></button><button data-color="#bfb2f5" style="--swatch:#bfb2f5" aria-label="浅紫色"></button><button data-color="#80d9ec" style="--swatch:#80d9ec" aria-label="天空蓝"></button><button data-color="#ff8e9b" style="--swatch:#ff8e9b" aria-label="珊瑚粉"></button><label class="custom-color" title="自定义颜色"><input id="color" type="color" aria-label="自定义文字颜色"><span>＋</span></label></div></div>

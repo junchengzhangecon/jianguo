@@ -14,7 +14,7 @@
   </style>
 </head>
 <body><main>
-  <small>坚果像素屏 · v1.5.0</small>
+  <small>坚果像素屏 · v1.5.1</small>
   <h1>更新坚果像素屏</h1>
   <p>在手机上联网更新即可，无需传文件。当前浏览器里的文字和显示设置会保留。</p>
   <button id="applyUpdate" type="button">更新并打开</button>
@@ -24,7 +24,7 @@
 <script>
   (function(){
     'use strict';
-    const target='jianguo-pixel-v1.5.0';
+    const target='jianguo-pixel-v1.5.1';
     const sw=navigator.serviceWorker;
     const button=document.getElementById('applyUpdate'),status=document.getElementById('progress');
     const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));

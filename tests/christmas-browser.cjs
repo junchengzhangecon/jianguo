@@ -8,11 +8,11 @@ const output=path.resolve(__dirname,'../test-results');
 async function label(page,want){await page.waitForFunction(want=>document.querySelector('#display').getAttribute('aria-label')===want,want);}
 async function picture(page){return page.locator('#display').evaluate(c=>c.toDataURL());}
 async function orientation(page,want){await page.waitForFunction(want=>document.querySelector('#display').dataset.christmasLayout===want,want);}
-async function convoy(page,ms=null){
-  const art=await page.locator('#display').evaluate((c,ms)=>{
+async function convoy(page,ms=null,preset='patrol'){
+  const art=await page.locator('#display').evaluate((c,{ms,preset})=>{
     if(ms!==null){
       c=document.createElement('canvas');c.width=936;c.height=432;
-      JianguoChristmas.createRenderer()(c.getContext('2d'),c.width,c.height,ms,'Working',true);
+      JianguoChristmas.createRenderer()(c.getContext('2d'),c.width,c.height,ms,'Working',true,null,preset);
     }
     const {width:w,height:h}=c,rgba=c.getContext('2d').getImageData(0,0,w,h).data;
     const deer=new Uint8Array(w),bounds={};
@@ -24,13 +24,21 @@ async function convoy(page,ms=null){
       const bnd=bounds[key];bnd.left=Math.min(bnd.left,x);bnd.right=Math.max(bnd.right,x);bnd.top=Math.min(bnd.top,y);bnd.bottom=Math.max(bnd.bottom,y);
     }
     let deerCount=0;for(let x=0;x<w;x++)if(deer[x]&&!deer[x-1])deerCount++;
-    return {bounds,deerCount};
-  },ms);
+    const hooves=[];
+    if(bounds.deer){const {left,right,top,bottom}=bounds.deer;for(let y=Math.floor((top+bottom)/2);y<=bottom+4;y++)for(let x=left;x<=right;x++){
+      const i=(y*w+x)*4;if(rgba[i]===49&&rgba[i+1]===35&&rgba[i+2]===65)hooves.push(i);
+    }}
+    return {bounds,deerCount,hooves};
+  },{ms,preset});
   const {bounds:{deer,sled,gift,santa},deerCount}=art;
+  if(preset==='classic'){
+    assert.ok(santa&&!sled&&!gift&&deerCount===0,'经典版应保留独立的圣诞老人，不显示鹿或雪橇');
+    return art;
+  }
   assert.equal(deerCount,2,'雪橇前方应有两只独立的小鹿');
   assert.ok(sled&&gift&&deer&&deer.right<sled.left&&gift.left>=sled.left&&gift.right<=sled.right&&gift.bottom<sled.bottom,'左侧小鹿应拉着右侧装有礼物的雪橇');
   assert.ok(santa&&santa.bottom-santa.top>(deer.bottom-deer.top)*1.55,'放大的圣诞老人应明显高于小鹿的棕色轮廓');
-  return art.bounds;
+  return art;
 }
 (async()=>{
   await fs.mkdir(output,{recursive:true});
@@ -42,8 +50,17 @@ async function convoy(page,ms=null){
     await p.goto(url);await p.locator('[data-mode=christmas]').click({timeout:5000});
     await label(p,'Merry Christmas');
     await convoy(p);
-    const start=await convoy(p,0),arrival=await convoy(p,3500);
-    assert.ok(arrival.santa.left<start.santa.left-8,'圣诞老人应从右侧明显移向中央');
+    const start=await convoy(p,0),middle=await convoy(p,3500),arrival=await convoy(p,9800),loop=await convoy(p,12600),secondArrival=await convoy(p,21800);
+    assert.ok(start.bounds.sled.left>middle.bounds.sled.left+8&&middle.bounds.sled.left>arrival.bounds.sled.left+8,'雪橇先慢慢向中央移动，3.5 秒后仍在前进');
+    assert.ok(loop.bounds.sled.left>arrival.bounds.sled.left+8,'一轮结束后在右侧开始下一轮');
+    assert.equal(secondArrival.bounds.sled.left,arrival.bounds.sled.left,'第二轮也应完整抵达中央');
+    const park=await convoy(p,0,'park'),trot=await convoy(p,310,'park');
+    assert.deepEqual(park.bounds.sled,trot.bounds.sled,'原地模式的雪橇应保持固定位置');
+    assert.notDeepEqual(park.hooves,trot.hooves,'原地模式的鹿蹄仍应动');
+    await convoy(p,1000,'classic');
+    assert.equal(await p.locator('#christmasScene').inputValue(),'patrol');
+    await p.locator('#christmasScene').selectOption('classic');await p.waitForTimeout(150);await convoy(p,null,'classic');
+    await p.locator('#christmasScene').selectOption('park');
     for(const preset of ['Working','Not available','Back soon','']){
       await p.locator(`[data-christmas-note="${preset}"]`).click();
       await label(p,preset?'Merry Christmas · '+preset:'Merry Christmas');
@@ -53,11 +70,13 @@ async function convoy(page,ms=null){
     await p.locator('#share').click();const share=await p.locator('#shareUrl').inputValue();await p.locator('#closeShare').click();
     const fresh=await browser.newContext({reducedMotion:'reduce'}),shared=await fresh.newPage();
     await shared.goto(share);await label(shared,'Merry Christmas · 写作中 · Writing');
+    assert.equal(await shared.locator('#christmasScene').inputValue(),'park');
     await shared.evaluate(()=>document.fonts.ready);await shared.waitForTimeout(200);
     const reduced=await picture(shared);await shared.waitForTimeout(350);assert.equal(await picture(shared),reduced);
     await fresh.close();
     await p.locator('#christmasMotion').uncheck();await p.reload();
     assert.equal(await p.locator('#christmasNote').inputValue(),'写作中 · Writing');assert.equal(await p.locator('#christmasMotion').isChecked(),false);
+    assert.equal(await p.locator('#christmasScene').inputValue(),'park');
     await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(180);
     const still=await picture(p);await p.waitForTimeout(320);assert.equal(await picture(p),still);
     await p.locator('#christmasMotion').check();const moving=await picture(p);await p.waitForTimeout(410);assert.notEqual(await picture(p),moving);
@@ -117,6 +136,6 @@ async function convoy(page,ms=null){
     await file.locator('[data-mode=christmas]').click();await file.locator('[data-christmas-note="Not available"]').click();await label(file,'Merry Christmas · Not available');
     await convoy(file);
     assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
-    console.log('圣诞验收通过：两只鹿和礼物雪橇／标题、自定义和分享／动画开关和减弱动效／5 种比例无黑边全屏／非对称安全区／网页缓存和单文件零网络');
+    console.log('圣诞验收通过：慢速循环、原地迈步、经典无鹿／设置保存和分享／动画开关和减弱动效／5 种比例和非对称安全区／网页缓存和单文件离线');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

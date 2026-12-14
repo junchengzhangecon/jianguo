@@ -1,4 +1,4 @@
-const CACHE='jianguo-pixel-v1.5.0';
+const CACHE='jianguo-pixel-v1.5.1';
 const FILES=['./','index.html','styles.css','core.js','emoji-data.js','emoji.js','display.js','christmas.js','wake.js','app.js','assets/pixel.woff2','assets/naiwa.webp','assets/wake.webm','assets/wake.mp4','assets/icon.svg','assets/icon-192.png','assets/icon-512.png','manifest.webmanifest','坚果像素屏-离线版.html'];
 const UPDATE_PATH=new URL('update.html',self.registration.scope).pathname;
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'}))))));

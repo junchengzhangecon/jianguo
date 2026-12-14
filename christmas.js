@@ -23,9 +23,10 @@
   const leadFur={...fur,n:'#ff536a',g:'#eaa45d'},trailFur={...fur,n:hoof};
   const ornaments=[[-1,-47],[-5,-40],[5,-37],[-10,-31],[1,-29],[10,-27],[-15,-21],[-5,-19],[6,-17],[15,-14],[-20,-10],[-8,-9],[3,-8],[13,-7]];
   const palette=['#ff8ba5',gold,'#87eaea','#b7f49b'];
-  function layout(w,h){
-    const wide=w/h>=1.55,width=wide?Math.min(380,Math.max(245,Math.round(158*w/h))):128;
-    const height=wide?158:Math.min(320,Math.max(247,Math.round(128*h/w)));
+  function layout(w,h,classic=false){
+    const wide=w/h>=1.55,landHeight=classic?120:158;
+    const width=wide?Math.min(classic?326:380,Math.max(classic?222:245,Math.round(landHeight*w/h))):128;
+    const height=wide?landHeight:Math.min(320,Math.max(classic?190:247,Math.round(128*h/w)));
     const scale=Math.min(w/width,h/height),drawWidth=width*scale,drawHeight=height*scale;
     return {width,height,drawWidth,drawHeight,x:(w-drawWidth)/2,y:(h-drawHeight)/2,orientation:wide?'landscape':'portrait',wide};
   }
@@ -67,6 +68,14 @@
     star(c,x,y-58,4,gold,cream);
     gift(c,x-17,y-7,11,8,'#e05f78',gold);gift(c,x+10,y-10,13,11,'#7974cb','#b9f4da');
   }
+  function drawClassicSanta(c,x,y,t){
+    const raised=Math.floor(t/460)%4!==1,off=raised?0:4;
+    rect(c,'#21395a',x-16,y+1,38,3);sprite(c,santa,suit,x-14,y-43,2);
+    rect(c,suit.d,x+10,y-22,9,7);rect(c,suit.r,x+12,y-26+off,7,10-off);
+    rect(c,suit.w,x+14,y-30+off,6,3);rect(c,suit.r,x+14,y-34+off,6,4);
+    rect(c,suit.l,x+13,y-32+off,2,2);
+    if(raised){rect(c,'#8cc6e4',x+22,y-35,2,3);rect(c,'#8cc6e4',x+24,y-31,2,1);}
+  }
   function deer(c,x,y,t,lead){
     const phase=(Math.floor(t/155)+(lead?1:0))%4,bob=phase===1||phase===3?1:0;
     const strides=[-3,0,3,0];
@@ -106,6 +115,18 @@
     rect(c,'#bd8467',x+8,y-5,3,6);rect(c,'#bd8467',x+33,y-5,3,6);
     rect(c,gold,x+2,y+1,44,2);rect(c,gold,x+45,y-1,3,3);rect(c,gold,x+47,y-3,3,3);
   }
+  function drawSleighScene(c,w,wide,ground,ms,t,preset){
+    const park=preset==='park',target=wide?Math.max(73,Math.round(w*.56)-53):6;
+    const start=wide?Math.min(w-113,Math.round(w*.75)-53):17;
+    const cycle=12000,elapsed=ms%cycle,fraction=Math.max(0,Math.min(1,(elapsed-500)/9200));
+    const travel=fraction*fraction*(3-2*fraction);
+    const x=park?target:Math.round(start+(target-start)*travel);
+    // Fade only during the reset, keeping the one-way trip inside the safe area.
+    const opacity=park?1:elapsed>11100?(cycle-elapsed)/900:ms>=cycle&&elapsed<500?elapsed/500:1;
+    const bounce=park?0:Math.round(1.5*Math.sin(t/250));
+    c.save();c.globalAlpha=opacity;c.translate(x+107,ground-1+bounce);c.scale(-1,1);
+    drawConvoy(c,0,0,t);c.restore();
+  }
   function wrap(c,value,max){
     if(c.measureText(value).width<=max)return [value];
     const chars=Array.from(value);let best=1,score=Infinity;
@@ -132,9 +153,10 @@
   // Repeatable positions avoid random flicker and keep title, tree and face clear.
   const stars=Array.from({length:36},(_,i)=>({x:(i*89+17)%251,y:(i*37+9)%103,size:i%7===0?2:1,phase:i*223}));
   const flakes=Array.from({length:42},(_,i)=>({x:(i*61+13)%251,y:(i*29+5)%167,speed:4+(i%6)*2,size:i%11===0?2:1}));
-  function scene(c,l,ms,status,extent){
-    const {width:w,height:h,wide}=l,x=Math.floor(w/2),extra=wide?0:h-247,shift=Math.floor(extra*.38);
-    const ground=wide?147:229+Math.floor(extra*.76),t=ms%240000;
+  function scene(c,l,ms,status,extent,preset){
+    const classic=preset==='classic',{width:w,height:h,wide}=l,x=Math.floor(w/2);
+    const extra=wide?0:h-(classic?190:247),shift=Math.floor(extra*(classic ? .49 : .38));
+    const ground=wide?(classic?101:147):(classic?170:229)+Math.floor(extra*(classic ? .69 : .76)),t=ms%240000;
     const {left,top,right,bottom}=extent,skyWidth=right-left,skyHeight=ground-top;
     rect(c,night,left,top,skyWidth,bottom-top);
     const sky=c.createLinearGradient(0,top,0,ground);sky.addColorStop(0,night);sky.addColorStop(1,'#213c64');rect(c,sky,left,top,skyWidth,skyHeight);
@@ -155,13 +177,9 @@
     // Snow runs behind the illustrations and lettering.
     for(const f of flakes){const y=top+3+Math.floor((f.y+t*f.speed/1000)%(skyHeight-5)),sx=left+3+Math.floor((f.x+4+3*Math.sin(t/1150+f.y))%(skyWidth-6));rect(c,f.size===2?'#b6d5ec':'#6889b3',sx,y,f.size,f.size);}
     for(let i=0;i<15;i++){const px=left+5+(i*37)%(skyWidth-12),py=ground+7+i*11%Math.max(1,bottom-ground-9);rect(c,i%3===0?'#7b9abf':'#47648c',px,py,2+i%3,1);}
-    drawTree(c,wide?34:33,ground+(wide?1:-57),t);
-    // Start on the right, slow near the center, and keep the gentle trot there.
-    const start=wide?Math.min(w-113,Math.round(w*.75)-53):15;
-    const end=wide?Math.max(73,Math.round(w*.56)-53):6;
-    const travel=1-(1-Math.min(1,ms/3500))**2,convoyX=Math.round(start+(end-start)*travel);
-    c.save();c.translate(convoyX+107,ground-1+Math.round(1.5*Math.sin(t/250)));c.scale(-1,1);
-    drawConvoy(c,0,0,t);c.restore();
+    drawTree(c,wide?34:33,ground+(wide||classic?1:-57),t);
+    if(classic)drawClassicSanta(c,wide?w-37:92,ground,t);
+    else drawSleighScene(c,w,wide,ground,ms,t,preset);
     const starY=wide?12:20+shift;
     rect(c,'#57678d',x-21,starY,12,1);rect(c,'#57678d',x+9,starY,12,1);
     star(c,x,starY,4,gold,cream);star(c,x-26,starY,1,'#a1c9ed');star(c,x+26,starY,1,'#a1c9ed');
@@ -172,11 +190,11 @@
     else {rect(c,'#5c779c',x-16,wide?75:87+shift,32,1);star(c,x,wide?75:87+shift,2,'#9dcbbf');}
     for(const px of [4,w-13]){rect(c,'#7191b5',px,5,9,1);rect(c,'#7191b5',px===4?px:px+8,5,1,7);}
   }
-  function composition(w,h,insets){
-    if(!insets){const l=layout(w,h);return {l,ox:0,oy:0,bw:l.width,bh:l.height};}
+  function composition(w,h,insets,classic){
+    if(!insets){const l=layout(w,h,classic);return {l,ox:0,oy:0,bw:l.width,bh:l.height};}
     const pad=(v,limit)=>Math.min(Math.max(0,v),limit/4);
     const left=pad(insets.left,w),top=pad(insets.top,h),right=pad(insets.right,w),bottom=pad(insets.bottom,h);
-    const l=layout(w-left-right,h-top-bottom);l.x+=left;l.y+=top;
+    const l=layout(w-left-right,h-top-bottom,classic);l.x+=left;l.y+=top;
     const s=l.drawWidth/l.width;
     // Extend the same virtual pixel grid into the margins. One extra pixel
     // overscans edges at fractional device pixel ratios (e.g. 1.25).
@@ -188,11 +206,11 @@
   function createRenderer(){
     const buffer=document.createElement('canvas'),c=buffer.getContext('2d',{alpha:false});
     let priorNote,priorFont,status;
-    return function draw(ctx,w,h,ms,note,fontReady,insets){
-      const {l,ox,oy,bw,bh}=composition(w,h,insets),s=l.drawWidth/l.width;
+    return function draw(ctx,w,h,ms,note,fontReady,insets,preset='patrol'){
+      const {l,ox,oy,bw,bh}=composition(w,h,insets,preset==='classic'),s=l.drawWidth/l.width;
       if(buffer.width!==bw||buffer.height!==bh){buffer.width=bw;buffer.height=bh;}
       if(priorNote!==note||priorFont!==fontReady){priorNote=note;priorFont=fontReady;status=note.trim()?prepareStatus(c,note.trim(),fontReady):null;}
-      c.setTransform(1,0,0,1,ox,oy);scene(c,l,ms,status,{left:-ox,top:-oy,right:bw-ox,bottom:bh-oy});
+      c.setTransform(1,0,0,1,ox,oy);scene(c,l,ms,status,{left:-ox,top:-oy,right:bw-ox,bottom:bh-oy},preset);
       ctx.save();ctx.imageSmoothingEnabled=false;rect(ctx,night,0,0,w,h);
       ctx.drawImage(buffer,l.x-ox*s,l.y-oy*s,bw*s,bh*s);ctx.restore();
       return l.orientation;
