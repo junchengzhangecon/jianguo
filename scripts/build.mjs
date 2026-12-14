@@ -5,7 +5,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const out=path.join(root,'dist');await fs.mkdir(out,{recursive:true});
 const assets=await fs.readdir(path.join(root,'assets'));await fs.mkdir(path.join(out,'assets'),{recursive:true});
 for(const name of assets)await fs.copyFile(path.join(root,'assets',name),path.join(out,'assets',name));
-for(const name of ['index.html','styles.css','core.js','emoji-data.js','emoji.js','display.js','christmas.js','wake.js','app.js','sw.js','manifest.webmanifest'])await fs.copyFile(path.join(root,name),path.join(out,name));
+for(const name of ['index.html','update.html','styles.css','core.js','emoji-data.js','emoji.js','display.js','christmas.js','wake.js','app.js','sw.js','manifest.webmanifest'])await fs.copyFile(path.join(root,name),path.join(out,name));
 const html=await fs.readFile(path.join(root,'index.html'),'utf8');
 const font=(await fs.readFile(path.join(root,'assets/pixel.woff2'))).toString('base64');
 const css=(await fs.readFile(path.join(root,'styles.css'),'utf8')).replace('assets/pixel.woff2','data:font/woff2;base64,'+font);

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef0e7">
+  <title>更新坚果像素屏</title>
+  <style>
+    body{margin:0;background:#eef0e7;color:#263821;font:16px/1.65 system-ui,sans-serif;padding:24px}
+    main{max-width:420px;margin:5vh auto;padding:24px;background:#fafbf6;border:1px solid #d9e1d2;border-radius:16px}
+    h1{font-size:24px;margin:0}p{margin:10px 0 18px}small{color:#506246}
+    button{font:inherit;padding:10px 20px;border:0;border-radius:8px;background:#34482b;color:#fff;cursor:pointer}
+    button:disabled{opacity:.65;cursor:wait}a{color:#435c36}#progress{min-height:2.5em;font-size:14px}
+  </style>
+</head>
+<body><main>
+  <small>坚果像素屏 · v1.4.2</small>
+  <h1>更新坚果像素屏</h1>
+  <p>在手机上联网更新即可，无需传文件。当前浏览器里的文字和显示设置会保留。</p>
+  <button id="applyUpdate" type="button">更新并打开</button>
+  <p id="progress" role="status">更新完成后，仍可断网使用。</p>
+  <a href="./">返回像素屏</a>
+</main>
+<script>
+  (function(){
+    'use strict';
+    const target='jianguo-pixel-v1.4.2';
+    const sw=navigator.serviceWorker;
+    const button=document.getElementById('applyUpdate'),status=document.getElementById('progress');
+    const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    function currentVersion(worker){
+      if(!worker||worker.state!=='activated')return Promise.resolve('');
+      return new Promise(resolve=>{
+        const channel=new MessageChannel();
+        const finish=value=>{clearTimeout(timeout);channel.port1.close();resolve(value);};
+        const timeout=setTimeout(()=>finish(''),500);
+        channel.port1.onmessage=event=>finish(event.data);
+        try{worker.postMessage('JIANGUO_UPDATE_STATUS',[channel.port2]);}catch(_){finish('');}
+      });
+    }
+    if(!sw||!window.MessageChannel){
+      button.hidden=true;
+      status.textContent='这个浏览器不支持离线更新。可以直接返回像素屏在线使用，或换一个支持离线缓存的浏览器。';
+      return;
+    }
+    button.addEventListener('click',async()=>{
+      button.disabled=true;
+      status.textContent='正在检查并下载更新，请保持联网…';
+      try{
+        const deadline=Date.now()+90000;
+        const registration=await Promise.race([sw.register('sw.js',{updateViaCache:'none'}),pause(15000).then(()=>null)]);
+        if(!registration)throw new Error('registration timed out');
+        if(registration.active)registration.update().catch(()=>{});
+        let activatedWorker;
+        while(Date.now()<deadline){
+          const waiting=registration.waiting;
+          if(waiting&&waiting!==activatedWorker){waiting.postMessage('JIANGUO_ACTIVATE_UPDATE');activatedWorker=waiting;}
+          if(await currentVersion(sw.controller)===target){
+            status.textContent='更新完成，正在打开…';
+            location.replace('./');return;
+          }
+          await pause(250);
+        }
+        throw new Error('update timed out');
+      }catch(_){status.textContent='没能更新。请确认手机已联网，再点一次「更新并打开」。原来的设置仍保留在本机。';}
+      button.disabled=false;
+    });
+  })();
+</script>
+</body>
+</html>

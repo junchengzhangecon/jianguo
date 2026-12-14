@@ -40,7 +40,7 @@
     document.querySelectorAll('[data-business]').forEach(b=>{const active=b.dataset.business===state.businessState;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
     document.querySelectorAll('[data-christmas-note]').forEach(b=>{const active=b.dataset.christmasNote===state.christmasNote;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));});
     const character=state.mode==='nailong',festive=state.mode==='christmas';$('textAppearance').hidden=character||festive;$('dotsRow').hidden=festive;
-    document.body.classList.toggle('christmas-mode',festive);
+    if(festive)document.body.classList.add('christmas-mode');else document.body.classList.remove('christmas-mode');
     $('display').setAttribute('role',character?'button':'img');
     if(character){$('display').tabIndex=0;$('display').setAttribute('aria-label','奶龙待机，点击大笑（无声）');}
     else $('display').removeAttribute('tabindex');
@@ -102,7 +102,9 @@
       christmasInsets={left:safe.left-rect.left,top:safe.top-rect.top,right:rect.right-safe.right,bottom:rect.bottom-safe.bottom};
     }
   }
-  if(window.ResizeObserver)new ResizeObserver(resize).observe($('screen'));else window.addEventListener('resize',resize);
+  if(window.ResizeObserver)new ResizeObserver(resize).observe($('screen'));
+  window.addEventListener('resize',resize);
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
   function content(){
     if(state.mode==='text')return state.text||' ';
     if(state.mode==='clock'){const d=new Date();return d.toLocaleTimeString('en-GB',{hour12:false})+'\n'+d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')+'  '+['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()];}
@@ -186,11 +188,45 @@
   $('wakeRetry').addEventListener('click',()=>wakeController.resume({gesture:true}));
   $('wakeRetryPresent').addEventListener('click',()=>{showPresentBar();wakeController.resume({gesture:true});});
   function showPresentBar(){if(!presenting)return;$('presentBar').classList.remove('dim');clearTimeout(presentHide);presentHide=setTimeout(()=>$('presentBar').classList.add('dim'),4000);}
-  $('present').addEventListener('click',()=>{presenting=true;document.body.classList.add('present');$('presentBar').hidden=false;wakeController.resume({gesture:true});unlockAudio();const request=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;if(request){try{const result=request.call(document.documentElement);if(result&&result.catch)result.catch(()=>toast('已进入沉浸展示；浏览器未允许系统全屏'));}catch(_){}}showPresentBar();resize();});
-  async function exitPresent(){presenting=false;document.body.classList.remove('present');$('presentBar').hidden=true;clearTimeout(presentHide);if(document.fullscreenElement){try{await document.exitFullscreen();}catch(_){}}resize();}
+  let nativeEntered=false,fullscreenAttempt=0,fullscreenTimer;
+  const inNativeFullscreen=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement||document.webkitIsFullScreen);
+  function displayFullscreenState(value){
+    $('fullscreenState').dataset.state=value;
+    $('fullscreenState').textContent=({pending:'正在尝试全屏',native:'系统全屏',viewport:'仅铺满网页'})[value];
+  }
+  function syncFullscreen(){
+    if(!presenting)return;
+    if(inNativeFullscreen()){clearTimeout(fullscreenTimer);nativeEntered=true;displayFullscreenState('native');resize();}
+    else if(nativeEntered)exitPresent();
+  }
+  $('present').addEventListener('click',()=>{
+    presenting=true;nativeEntered=false;const attempt=++fullscreenAttempt;
+    document.body.classList.add('present');$('presentBar').hidden=false;displayFullscreenState('pending');
+    const root=document.documentElement,standard=root.requestFullscreen,request=standard||root.webkitRequestFullscreen||root.webkitRequestFullScreen;
+    const fallback=()=>{if(!presenting||attempt!==fullscreenAttempt)return;if(inNativeFullscreen()){syncFullscreen();return;}displayFullscreenState('viewport');};
+    if(request){
+      fullscreenTimer=setTimeout(fallback,1200);
+      try{
+        let result;
+        if(standard){try{result=request.call(root,{navigationUI:'hide'});}catch(_){result=request.call(root);}}
+        else result=request.call(root);
+        if(result&&result.then)result.then(()=>{if(presenting&&attempt===fullscreenAttempt)syncFullscreen();},fallback);
+        syncFullscreen();
+      }catch(_){fallback();}
+    }else fallback();
+    wakeController.resume({gesture:true});unlockAudio();showPresentBar();resize();
+  });
+  async function exitPresent(){
+    presenting=false;nativeEntered=false;fullscreenAttempt++;clearTimeout(fullscreenTimer);clearTimeout(presentHide);
+    document.body.classList.remove('present');$('presentBar').hidden=true;
+    const exit=document.fullscreenElement?document.exitFullscreen:document.webkitExitFullscreen||document.webkitCancelFullScreen;
+    if(exit&&inNativeFullscreen()){try{await exit.call(document);}catch(_){}}
+    resize();
+  }
   $('exitPresent').addEventListener('click',exitPresent);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&presenting)exitPresent();});
-  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&presenting)exitPresent();});
+  document.addEventListener('fullscreenchange',syncFullscreen);
+  document.addEventListener('webkitfullscreenchange',syncFullscreen);
   canvas.addEventListener('click',()=>{startLaugh();showPresentBar();wakeController.resume({gesture:true});});
   canvas.addEventListener('keydown',e=>{if(state.mode==='nailong'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();startLaugh();}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkTimers();invalidate();wakeController.resume();}else wakeController.suspend();});
@@ -207,10 +243,11 @@
   $('download').addEventListener('click',()=>{if(location.protocol==='file:'){toast('这就是离线版，直接把此 HTML 文件传给手机即可');return;}const a=document.createElement('a');a.href='坚果像素屏-离线版.html';a.download='坚果像素屏-离线版.html';a.click();});
   async function initOffline(){
     if(location.protocol==='file:'){$('connection').textContent='单文件离线版 · 无需网络';$('offlineTitle').textContent='你正在使用完全离线版';$('offlineHelp').textContent='字体与程序均在此文件中。手机文件管理器需允许用浏览器打开 HTML；常亮和设置保存取决于浏览器支持。';return;}
+    $('onlineUpdate').hidden=false;
     if(!('serviceWorker'in navigator)||!window.isSecureContext){$('offlineHelp').textContent='当前环境不支持离线缓存，请下载单文件离线版。线上版使用 HTTPS 可启用缓存。';return;}
     try{
-      const registration=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
-      const updateNotice=()=>{if(registration.waiting&&navigator.serviceWorker.controller)toast('新版本已下载；请关闭此网站所有标签页后重新打开');};
+      const registration=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});await navigator.serviceWorker.ready;
+      const updateNotice=()=>{if(registration.waiting&&navigator.serviceWorker.controller)toast('新版本已下载；点页面底部「更新网页」即可切换');};
       updateNotice();registration.addEventListener('updatefound',()=>{const worker=registration.installing;if(worker)worker.addEventListener('statechange',updateNotice);});
       async function status(){try{const keys=await caches.keys();const key=keys.find(k=>k.startsWith('jianguo-pixel-v'));if(!key)return;const cache=await caches.open(key);const assets=await cache.keys();const paths=assets.map(r=>new URL(r.url).pathname);if(paths.some(p=>p.endsWith('/app.js'))&&paths.some(p=>p.endsWith('/pixel.woff2'))){$('connection').textContent=navigator.onLine?'已缓存 · 可断网使用':'离线运行 · 内容已保存在本机';$('offlineTitle').textContent='已准备好离线使用';$('offlineHelp').textContent='页面和中文像素字体已缓存。关闭网络后仍可打开此网址；也可下载单文件离线版。';}}
       catch(_){} }

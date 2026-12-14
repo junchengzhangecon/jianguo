@@ -27,12 +27,22 @@ const assert=require('node:assert/strict');
     await p.goto(url);assert.equal(await p.locator('[data-mode=nailong]').count(),baseline==='f1aea7e'?0:1);
     await p.locator('#text').fill('原手机保留的内容');
     await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
-    updated=true;const newWorkerEvent=ctx.waitForEvent('serviceworker');await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});const newWorker=await newWorkerEvent;
-    await p.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration()).waiting));
-    await newWorker.evaluate(()=>{self.activationFinished=new Promise(resolve=>self.addEventListener('activate',()=>resolve(true)));});
-    await p.close();await newWorker.evaluate(()=>self.activationFinished);
-    // Closing all old clients allows normal SW activation, preserving settings.
-    const next=await ctx.newPage();await next.goto(url);await next.waitForFunction(()=>Boolean(document.querySelector('[data-mode=nailong]')));
+    updated=true;
+    const next=await ctx.newPage();
+    if(process.env.JIANGUO_UPDATE_LINK==='1'){
+      await next.goto(url+'update.html');
+      await next.locator('#applyUpdate').click({timeout:5000});
+      await next.waitForURL(url,{timeout:30000});
+      assert.ok(!p.isClosed(),'旧标签页仍然打开');
+    }else{
+      const newWorkerEvent=ctx.waitForEvent('serviceworker');await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});const newWorker=await newWorkerEvent;
+      await p.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration()).waiting));
+      await newWorker.evaluate(()=>{self.activationFinished=new Promise(resolve=>self.addEventListener('activate',()=>resolve(true)));});
+      await p.close();await newWorker.evaluate(()=>self.activationFinished);
+      await next.goto(url);
+    }
+    await next.waitForFunction(()=>Boolean(document.querySelector('[data-mode=nailong]')));
+    assert.match(await next.locator('.edition').textContent(),new RegExp('v'+require('../package.json').version.replace(/\./g,'\\.')+'$'));
     assert.equal(await next.locator('#text').inputValue(),'原手机保留的内容');
     await next.waitForFunction(async({target,oldCache})=>{const keys=await caches.keys();return keys.includes(target)&&!keys.includes(oldCache);},{target,oldCache});
     await ctx.setOffline(true);await next.reload();await next.locator('[data-mode=nailong]').click();await next.locator('#laugh').click();await next.waitForFunction(()=>document.getElementById('display').dataset.animation==='laughing');
@@ -42,6 +52,6 @@ const assert=require('node:assert/strict');
     assert.match(await next.evaluate(()=>JianguoEmoji.pixelURL(JianguoEmoji.tokenize('☕')[0].key)),/^data:image\/png;base64,/);
     await next.locator('[data-mode=christmas]').click();await next.locator('[data-christmas-note="Back soon"]').click();
     await next.waitForFunction(()=>document.getElementById('display').getAttribute('aria-label')==='Merry Christmas · Back soon');
-    await ctx.close();console.log('升级验收通过：'+oldCache+' → '+target+' →关闭旧页激活→保留原文字→断网奶龙、营业状态及圣诞模式可用');
+    await ctx.close();console.log('升级验收通过：'+oldCache+' → '+target+' →'+(process.env.JIANGUO_UPDATE_LINK==='1'?'专用更新入口（旧页仍打开）':'关闭旧页激活')+'→保留原文字→断网奶龙、营业状态及圣诞模式可用');
   }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exit(1);});

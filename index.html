@@ -23,7 +23,7 @@
       <button data-mode="business" class="nav-item"><span>◈</span>营业状态<small>08</small></button>
       <button data-mode="christmas" class="nav-item festive-nav"><span aria-hidden="true">✦</span>圣诞模式<small>09</small></button>
     </nav>
-    <div class="sidebar-bottom"><span class="live-dot"></span><span id="connection">本地优先 · 隐私留在设备</span><div class="edition">DESIGNED FOR A SECOND LIFE<br>坚果像素屏 / v1.4.1</div></div>
+    <div class="sidebar-bottom"><span class="live-dot"></span><span id="connection">本地优先 · 隐私留在设备</span><div class="edition">DESIGNED FOR A SECOND LIFE<br>坚果像素屏 / v1.4.2</div></div>
   </aside>
   <main>
     <header class="topbar"><span>你的桌面，有一点不一样。</span><div><button class="quiet" id="download">↓ 离线版</button><button class="quiet" id="share">↗ 分享配置</button></div></header>
@@ -47,7 +47,7 @@
           </section>
           <div class="timer-actions" id="timerActions" hidden><button id="timerStart" class="primary">开始计时</button><button id="timerReset" class="secondary">重置</button><button id="nextPhase" class="secondary" hidden>进入休息</button><span id="timerState" role="status"></span></div>
           <div class="presets"><div class="section-line"><h2>灵感快捷选</h2><span>一点即用</span></div><div class="preset-grid"><button data-preset="focus"><span class="sample green">FOCUS</span><strong>专注此刻</strong><small>给自己一段安静时间</small></button><button data-preset="hello"><span class="sample amber">HELLO!</span><strong>打个招呼</strong><small>把好心情放在桌面</small></button><button data-preset="name"><span class="sample lilac">NAME</span><strong>这是我的位置</strong><small>一张不一样的工牌</small></button></div></div>
-          <div class="offline-note"><span class="note-icon">↳</span><div><strong id="offlineTitle">离线也能发光</strong><p id="offlineHelp">下载单文件离线版，传到手机后用浏览器打开，无需网络。网页版首次加载后可缓存使用。</p></div></div>
+          <div class="offline-note"><span class="note-icon">↳</span><div><strong id="offlineTitle">离线也能发光</strong><p id="offlineHelp">网页首次加载后可缓存使用，也可下载单文件离线版。</p><a id="onlineUpdate" href="update.html" hidden>更新网页</a></div></div>
         </section>
         <aside class="settings"><div class="settings-heading"><h2>让它成为你的</h2><span>✳</span></div>
           <div class="settings-content">
@@ -90,7 +90,7 @@
     </section>
   </main>
 </div>
-<div id="presentBar" hidden><button id="exitPresent">✕ 退出展示</button><div class="present-wake"><span id="wakeState"></span><button id="wakeRetryPresent">常亮重试</button></div></div>
+<div id="presentBar" hidden><button id="exitPresent">✕ 退出展示</button><div class="present-wake"><span id="fullscreenState" aria-live="polite"></span><span id="wakeState"></span><button id="wakeRetryPresent">常亮重试</button></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="shareDialog"><h2>把显示内容带到手机</h2><p>复制链接发给手机，打开即可导入当前配置。它不会实时同步后续修改。</p><textarea id="shareUrl" rows="4" readonly aria-label="配置分享链接"></textarea><p>链接包含你填写的文字，请只分享给需要的人。</p><button id="copyLink" class="primary">复制链接</button><button id="closeShare" class="secondary">关闭</button></dialog>
 <img id="nailongSprite" src="assets/naiwa.webp" hidden alt="" aria-hidden="true">
