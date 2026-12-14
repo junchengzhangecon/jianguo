@@ -8,6 +8,30 @@ const output=path.resolve(__dirname,'../test-results');
 async function label(page,want){await page.waitForFunction(want=>document.querySelector('#display').getAttribute('aria-label')===want,want);}
 async function picture(page){return page.locator('#display').evaluate(c=>c.toDataURL());}
 async function orientation(page,want){await page.waitForFunction(want=>document.querySelector('#display').dataset.christmasLayout===want,want);}
+async function convoy(page,ms=null){
+  const art=await page.locator('#display').evaluate((c,ms)=>{
+    if(ms!==null){
+      c=document.createElement('canvas');c.width=936;c.height=432;
+      JianguoChristmas.createRenderer()(c.getContext('2d'),c.width,c.height,ms,'Working',true);
+    }
+    const {width:w,height:h}=c,rgba=c.getContext('2d').getImageData(0,0,w,h).data;
+    const deer=new Uint8Array(w),bounds={};
+    for(let i=0;i<rgba.length;i+=4){
+      const r=rgba[i],g=rgba[i+1],b=rgba[i+2],x=(i/4)%w,y=Math.floor(i/4/w);
+      const key=r===206&&g===135&&b===80?'deer':r===185&&g===52&&b===99?'sled':r===145&&g===106&&b===223?'gift':r===232&&g===83&&b===103?'santa':null;
+      if(!key)continue;if(key==='deer')deer[x]=1;
+      if(!bounds[key])bounds[key]={left:x,right:x,top:y,bottom:y};
+      const bnd=bounds[key];bnd.left=Math.min(bnd.left,x);bnd.right=Math.max(bnd.right,x);bnd.top=Math.min(bnd.top,y);bnd.bottom=Math.max(bnd.bottom,y);
+    }
+    let deerCount=0;for(let x=0;x<w;x++)if(deer[x]&&!deer[x-1])deerCount++;
+    return {bounds,deerCount};
+  },ms);
+  const {bounds:{deer,sled,gift,santa},deerCount}=art;
+  assert.equal(deerCount,2,'雪橇前方应有两只独立的小鹿');
+  assert.ok(sled&&gift&&deer&&deer.right<sled.left&&gift.left>=sled.left&&gift.right<=sled.right&&gift.bottom<sled.bottom,'左侧小鹿应拉着右侧装有礼物的雪橇');
+  assert.ok(santa&&santa.bottom-santa.top>(deer.bottom-deer.top)*1.55,'放大的圣诞老人应明显高于小鹿的棕色轮廓');
+  return art.bounds;
+}
 (async()=>{
   await fs.mkdir(output,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.JIANGUO_BROWSER_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
@@ -17,6 +41,9 @@ async function orientation(page,want){await page.waitForFunction(want=>document.
     p.on('pageerror',e=>errors.push(e.message));
     await p.goto(url);await p.locator('[data-mode=christmas]').click({timeout:5000});
     await label(p,'Merry Christmas');
+    await convoy(p);
+    const start=await convoy(p,0),arrival=await convoy(p,3500);
+    assert.ok(arrival.santa.left<start.santa.left-8,'圣诞老人应从右侧明显移向中央');
     for(const preset of ['Working','Not available','Back soon','']){
       await p.locator(`[data-christmas-note="${preset}"]`).click();
       await label(p,preset?'Merry Christmas · '+preset:'Merry Christmas');
@@ -50,6 +77,7 @@ async function orientation(page,want){await page.waitForFunction(want=>document.
         return tree>20&&santa>20&&gold>20;
       });
       await p.screenshot({path:path.join(output,`christmas-${view.width}.png`)});
+      await convoy(p);
       const bounds=await p.locator('#display').boundingBox();assert.deepEqual(bounds,{x:0,y:0,...view},'圣诞全屏画布应贴合四边');
       const corners=await p.locator('#display').evaluate(c=>{
         const ctx=c.getContext('2d');return [[0,0],[c.width-1,0],[0,c.height-1],[c.width-1,c.height-1]].map(([x,y])=>[...ctx.getImageData(x,y,1,1).data]);
@@ -67,7 +95,8 @@ async function orientation(page,want){await page.waitForFunction(want=>document.
       let art=0;
       for(let i=0;i<pixels.length;i+=16){
         const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
-        if(!(r===42&&g===177&&b===139)&&!(r===232&&g===83&&b===103)&&!(r===255&&g===209&&b===118))continue;
+        if(!(r===42&&g===177&&b===139)&&!(r===232&&g===83&&b===103)&&!(r===255&&g===209&&b===118)&&
+           !(r===206&&g===135&&b===80)&&!(r===185&&g===52&&b===99)&&!(r===145&&g===106&&b===223))continue;
         const x=(i/4%c.width)/dpr,y=Math.floor(i/4/c.width)/dpr;
         if(x<safe.left||x>=safe.right||y<safe.top||y>=safe.bottom)return false;
         art++;
@@ -86,7 +115,8 @@ async function orientation(page,want){await page.waitForFunction(want=>document.
     file.on('pageerror',e=>errors.push(e.message));file.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
     await file.goto(pathToFileURL(path.resolve(__dirname,'../dist/坚果像素屏-离线版.html')).href);
     await file.locator('[data-mode=christmas]').click();await file.locator('[data-christmas-note="Not available"]').click();await label(file,'Merry Christmas · Not available');
+    await convoy(file);
     assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
-    console.log('圣诞验收通过：标题大小写／4 个预设／自定义／保存和分享／动画开关和系统减弱动效／5 种比例无黑边全屏／非对称安全区／网页缓存和单文件零网络');
+    console.log('圣诞验收通过：两只鹿和礼物雪橇／标题、自定义和分享／动画开关和减弱动效／5 种比例无黑边全屏／非对称安全区／网页缓存和单文件零网络');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
