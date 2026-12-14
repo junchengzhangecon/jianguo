@@ -18,7 +18,8 @@ async function convoy(page,ms=null,preset='patrol'){
     const deer=new Uint8Array(w),bounds={};
     for(let i=0;i<rgba.length;i+=4){
       const r=rgba[i],g=rgba[i+1],b=rgba[i+2],x=(i/4)%w,y=Math.floor(i/4/w);
-      const key=r===206&&g===135&&b===80?'deer':r===185&&g===52&&b===99?'sled':r===145&&g===106&&b===223?'gift':r===232&&g===83&&b===103?'santa':null;
+      const key=r===206&&g===135&&b===80?'deer':r===185&&g===52&&b===99?'sled':r===145&&g===106&&b===223?'gift':r===232&&g===83&&b===103?'santa':
+        (r===42&&g===177&&b===139||r===17&&g===80&&b===68||r===23&&g===122&&b===101)?'tree':null;
       if(!key)continue;if(key==='deer')deer[x]=1;
       if(!bounds[key])bounds[key]={left:x,right:x,top:y,bottom:y};
       const bnd=bounds[key];bnd.left=Math.min(bnd.left,x);bnd.right=Math.max(bnd.right,x);bnd.top=Math.min(bnd.top,y);bnd.bottom=Math.max(bnd.bottom,y);
@@ -28,7 +29,8 @@ async function convoy(page,ms=null,preset='patrol'){
     if(bounds.deer){const {left,right,top,bottom}=bounds.deer;for(let y=Math.floor((top+bottom)/2);y<=bottom+4;y++)for(let x=left;x<=right;x++){
       const i=(y*w+x)*4;if(rgba[i]===49&&rgba[i+1]===35&&rgba[i+2]===65)hooves.push(i);
     }}
-    return {bounds,deerCount,hooves};
+    const l=JianguoChristmas.layout(w,h,preset==='classic');
+    return {bounds,deerCount,hooves,scale:l.drawHeight/l.height};
   },{ms,preset});
   const {bounds:{deer,sled,gift,santa},deerCount}=art;
   if(preset==='classic'){
@@ -51,13 +53,17 @@ async function convoy(page,ms=null,preset='patrol'){
     await label(p,'Merry Christmas');
     await convoy(p);
     const start=await convoy(p,0),middle=await convoy(p,3500),arrival=await convoy(p,9800),loop=await convoy(p,12600),secondArrival=await convoy(p,21800);
+    const classic=await convoy(p,1000,'classic');
+    for(const {bounds:{tree},scale} of [start,classic]){
+      const dimensions=[(tree.right-tree.left+1)/scale,(tree.bottom-tree.top+1)/scale];
+      assert.ok(dimensions.every(n=>n>=55&&n<=60),'树冠应加大约一成，但仍保留周围空间');
+    }
     assert.ok(start.bounds.sled.left>middle.bounds.sled.left+8&&middle.bounds.sled.left>arrival.bounds.sled.left+8,'雪橇先慢慢向中央移动，3.5 秒后仍在前进');
     assert.ok(loop.bounds.sled.left>arrival.bounds.sled.left+8,'一轮结束后在右侧开始下一轮');
     assert.equal(secondArrival.bounds.sled.left,arrival.bounds.sled.left,'第二轮也应完整抵达中央');
     const park=await convoy(p,0,'park'),trot=await convoy(p,310,'park');
     assert.deepEqual(park.bounds.sled,trot.bounds.sled,'原地模式的雪橇应保持固定位置');
     assert.notDeepEqual(park.hooves,trot.hooves,'原地模式的鹿蹄仍应动');
-    await convoy(p,1000,'classic');
     assert.equal(await p.locator('#christmasScene').inputValue(),'patrol');
     await p.locator('#christmasScene').selectOption('classic');await p.waitForTimeout(150);await convoy(p,null,'classic');
     await p.locator('#christmasScene').selectOption('park');

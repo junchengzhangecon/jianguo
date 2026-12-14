@@ -51,22 +51,23 @@
     rect(c,ribbon,x+Math.floor(w/2)-3,y-2,3,1);rect(c,ribbon,x+Math.floor(w/2)+2,y-2,3,1);
   }
   function drawTree(c,x,y,t){
+    const grown=value=>Math.round(value*1.12);
     rect(c,'#90506a',x-4,y-11,8,12);rect(c,'#ce8a71',x-3,y-10,2,10);
     for(const [start,length,w] of [[-55,23,13],[-45,25,18],[-35,26,23],[-25,21,26]]){
       for(let i=0;i<length;i++){
-        const half=Math.floor(1+i*w/length);
-        rect(c,i<length-5?'#177a65':'#115044',x-half,y+start+i,2*half+1,1);
-        rect(c,'#2ab18b',x-half+Math.floor(half/5),y+start+i,Math.ceil(half*.76),1);
-        if(i===length-3){rect(c,'#b5e4dc',x-half,y+start+i,Math.min(6,half),1);rect(c,'#5aaf9f',x+half-7,y+start+i,5,1);}
+        const half=grown(Math.floor(1+i*w/length)),top=grown(start+i),rows=grown(start+i+1)-top;
+        rect(c,i<length-5?'#177a65':'#115044',x-half,y+top,2*half+1,rows);
+        rect(c,'#2ab18b',x-half+Math.floor(half/5),y+top,Math.ceil(half*.76),rows);
+        if(i===length-3){rect(c,'#b5e4dc',x-half,y+top,Math.min(6,half),1);rect(c,'#5aaf9f',x+half-7,y+top,5,1);}
       }
     }
     ornaments.forEach(([dx,dy],i)=>{
       const lit=(Math.floor(t/500)+i)%5!==0,color=palette[i%palette.length];
-      rect(c,lit?color:'#548b73',x+dx,y+dy,2,2);
-      if(lit&&i%3===0)rect(c,cream,x+dx,y+dy,1,1);
+      rect(c,lit?color:'#548b73',x+grown(dx),y+grown(dy),2,2);
+      if(lit&&i%3===0)rect(c,cream,x+grown(dx),y+grown(dy),1,1);
     });
-    star(c,x,y-58,4,gold,cream);
-    gift(c,x-17,y-7,11,8,'#e05f78',gold);gift(c,x+10,y-10,13,11,'#7974cb','#b9f4da');
+    star(c,x,y+grown(-58),4,gold,cream);
+    gift(c,x+grown(-17),y-7,11,8,'#e05f78',gold);gift(c,x+grown(10),y-10,13,11,'#7974cb','#b9f4da');
   }
   function drawClassicSanta(c,x,y,t){
     const raised=Math.floor(t/460)%4!==1,off=raised?0:4;
@@ -177,7 +178,7 @@
     // Snow runs behind the illustrations and lettering.
     for(const f of flakes){const y=top+3+Math.floor((f.y+t*f.speed/1000)%(skyHeight-5)),sx=left+3+Math.floor((f.x+4+3*Math.sin(t/1150+f.y))%(skyWidth-6));rect(c,f.size===2?'#b6d5ec':'#6889b3',sx,y,f.size,f.size);}
     for(let i=0;i<15;i++){const px=left+5+(i*37)%(skyWidth-12),py=ground+7+i*11%Math.max(1,bottom-ground-9);rect(c,i%3===0?'#7b9abf':'#47648c',px,py,2+i%3,1);}
-    drawTree(c,wide?34:33,ground+(wide||classic?1:-57),t);
+    drawTree(c,33,ground+(wide?1:classic?8:-50),t);
     if(classic)drawClassicSanta(c,wide?w-37:92,ground,t);
     else drawSleighScene(c,w,wide,ground,ms,t,preset);
     const starY=wide?12:20+shift;
