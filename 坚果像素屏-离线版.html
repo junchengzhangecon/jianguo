@@ -993,7 +993,7 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
       <button data-mode="business" class="nav-item"><span>◈</span>营业状态<small>08</small></button>
       <button data-mode="christmas" class="nav-item festive-nav"><span aria-hidden="true">✦</span>圣诞模式<small>09</small></button>
     </nav>
-    <div class="sidebar-bottom"><span class="live-dot"></span><span id="connection">本地优先 · 隐私留在设备</span><div class="edition">DESIGNED FOR A SECOND LIFE<br>坚果像素屏 / v1.5.2</div></div>
+    <div class="sidebar-bottom"><span class="live-dot"></span><span id="connection">本地优先 · 隐私留在设备</span><div class="edition">DESIGNED FOR A SECOND LIFE<br>坚果像素屏 / v1.6.0</div></div>
   </aside>
   <main>
     <header class="topbar"><span>你的桌面，有一点不一样。</span><div><button class="quiet" id="download">↓ 离线版</button><button class="quiet" id="share">↗ 分享配置</button></div></header>
@@ -1042,8 +1042,8 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
               <div id="christmasPresets" class="festive-presets" role="group" aria-label="圣诞状态快捷选项"><button type="button" data-christmas-note="Working">Working</button><button type="button" data-christmas-note="Not available">Not available</button><button type="button" data-christmas-note="Back soon">Back soon</button><button type="button" data-christmas-note="">清空</button></div>
               <p id="christmasHelp" class="field-help">最多 32 个字符，状态显示在祝福下方。</p>
               <label for="christmasScene">展示方式</label>
-              <select id="christmasScene" aria-describedby="christmasSceneHelp"><option value="patrol">慢速巡游</option><option value="park">原地动画</option><option value="classic">经典无鹿</option></select>
-              <p id="christmasSceneHelp" class="field-help">巡游会反复向中央跑；原地不会横移；经典版不显示小鹿和雪橇。</p>
+              <select id="christmasScene" aria-describedby="christmasSceneHelp"><option value="patrol">送礼巡游</option><option value="park">原地动画</option><option value="classic">经典无鹿</option></select>
+              <p id="christmasSceneHelp" class="field-help">巡游会循环上演树下送礼；原地不会横移；经典版不显示小鹿和雪橇。</p>
               <div class="toggle-row"><div><label for="christmasMotion">节日动画</label><p>开启时无声播放；关闭则全静止。</p></div><input id="christmasMotion" class="toggle" type="checkbox" role="switch"></div>
             </section>
             <div id="textAppearance">
@@ -1286,6 +1286,8 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
     '..rlrrrggrrrrd....','..rlrrrrrrrrrd....','..wwwwwwwwwwwb....','...rrrd.rrrrd.....',
     '...kkkk.kkkk......','..kkkkk.kkkkk.....'
   ];
+  const santaCoat=santa.slice(0,19);
+  const treeX=40,route={cycle:18500,stop:6700,stepOff:7600,atTree:10000,place:10800,headBack:11600,board:13900,depart:14600,fade:17500};
   const antlers='#e9b575',coat='#ce8750',shade='#9d5942',hoof='#312341';
   const reindeer=[
     '...............a..a...', '..............a...a...', '...............a.aa...', '...............aaaa...',
@@ -1300,7 +1302,7 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
   function layout(w,h,classic=false){
     const wide=w/h>=1.55,landHeight=classic?120:158;
     const width=wide?Math.min(classic?326:380,Math.max(classic?222:245,Math.round(landHeight*w/h))):128;
-    const height=wide?landHeight:Math.min(320,Math.max(classic?190:247,Math.round(128*h/w)));
+    const height=wide?landHeight:Math.min(320,Math.max(classic?220:247,Math.round(128*h/w)));
     const scale=Math.min(w/width,h/height),drawWidth=width*scale,drawHeight=height*scale;
     return {width,height,drawWidth,drawHeight,x:(w-drawWidth)/2,y:(h-drawHeight)/2,orientation:wide?'landscape':'portrait',wide};
   }
@@ -1324,8 +1326,9 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
     rect(c,ribbon,x+Math.floor(w/2),y,2,h);rect(c,ribbon,x-1,y,w+2,2);
     rect(c,ribbon,x+Math.floor(w/2)-3,y-2,3,1);rect(c,ribbon,x+Math.floor(w/2)+2,y-2,3,1);
   }
+  const deliveryBox=(c,x,y)=>gift(c,x,y,9,12,'#916adf',cream);
   function drawTree(c,x,y,t){
-    const grown=value=>Math.round(value*1.12);
+    const grown=value=>Math.round(value*1.46);
     rect(c,'#90506a',x-4,y-11,8,12);rect(c,'#ce8a71',x-3,y-10,2,10);
     for(const [start,length,w] of [[-55,23,13],[-45,25,18],[-35,26,23],[-25,21,26]]){
       for(let i=0;i<length;i++){
@@ -1371,16 +1374,18 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
       rect(c,'#c08a64',start,row,stop-start+1,1);prev=row;
     }
   }
-  function drawConvoy(c,x,y,t){
+  function drawConvoy(c,x,y,t,{rider=true,loaded=true,resting=false}={}){
     // All offsets are whole virtual pixels, including the runners and gait.
     rect(c,'#37587f',x+2,y+4,104,2);
-    rein(c,x+43,y-26,x+73,12);rein(c,x+70,y-16,x+101,1);
-    deer(c,x+55,y,t,false);deer(c,x+83,y,t,true);
+    rein(c,x+43,y-(rider?26:17),x+73,rider?12:3);rein(c,x+70,y-16,x+101,1);
+    deer(c,x+55,y,resting?0:t,false);deer(c,x+83,y,resting?0:t,true);
     rect(c,'#5d3156',x+1,y-21,4,12);rect(c,'#5d3156',x+4,y-13,35,6);
-    sprite(c,santa,suit,x+16,y-49,2);
-    const wave=Math.floor(t/460)%4!==1,hand=y-(wave?34:26);
-    rect(c,suit.r,x+40,hand,5,y-16-hand);rect(c,suit.w,x+41,hand-1,5,3);rect(c,suit.r,x+42,hand-5,5,4);
-    gift(c,x+4,y-25,9,12,'#916adf','#fff3dc');
+    if(rider){
+      sprite(c,santa,suit,x+16,y-49,2);
+      const wave=Math.floor(t/460)%4!==1,hand=y-(wave?34:26);
+      rect(c,suit.r,x+40,hand,5,y-16-hand);rect(c,suit.w,x+41,hand-1,5,3);rect(c,suit.r,x+42,hand-5,5,4);
+    }
+    if(loaded)deliveryBox(c,x+4,y-25);
     gift(c,x+13,y-22,9,9,'#3caa8b',gold);
     gift(c,x+7,y-17,10,7,'#e4608c',gold);
     // Raised bow, gilded trim, struts, and upturned runner tips.
@@ -1390,17 +1395,68 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
     rect(c,'#bd8467',x+8,y-5,3,6);rect(c,'#bd8467',x+33,y-5,3,6);
     rect(c,gold,x+2,y+1,44,2);rect(c,gold,x+45,y-1,3,3);rect(c,gold,x+47,y-3,3,3);
   }
-  function drawSleighScene(c,w,wide,ground,ms,t,preset){
-    const park=preset==='park',target=wide?Math.max(73,Math.round(w*.56)-53):6;
-    const start=wide?Math.min(w-113,Math.round(w*.75)-53):17;
-    const cycle=12000,elapsed=ms%cycle,fraction=Math.max(0,Math.min(1,(elapsed-500)/9200));
-    const travel=fraction*fraction*(3-2*fraction);
-    const x=park?target:Math.round(start+(target-start)*travel);
-    // Fade only during the reset, keeping the one-way trip inside the safe area.
-    const opacity=park?1:elapsed>11100?(cycle-elapsed)/900:ms>=cycle&&elapsed<500?elapsed/500:1;
-    const bounce=park?0:Math.round(1.5*Math.sin(t/250));
-    c.save();c.globalAlpha=opacity;c.translate(x+107,ground-1+bounce);c.scale(-1,1);
-    drawConvoy(c,0,0,t);c.restore();
+  const fraction=(t,from,to)=>Math.max(0,Math.min(1,(t-from)/(to-from)));
+  const mix=(a,b,u)=>Math.round(a+(b-a)*u);
+  function drawCourier(c,x,y,t,{returning,running,carrying,crouch}){
+    const step=running?Math.floor(t/135)%4:0,bob=running&&step%2?2:0;
+    const swing=running?[3,-1,-3,1][step]:0;
+    rect(c,'#37587f',x-13,y+1,26,2);
+    c.save();c.translate(x,y);c.scale(returning?1:-1,1);
+    for(const side of [-1,1]){
+      const boot=side*(5+swing),lift=running&&side*swing>0?2:0;
+      rect(c,suit.d,side*6-2,-9,6,7-lift);rect(c,suit.k,boot-3,-4-lift,8,4);
+    }
+    sprite(c,santaCoat,suit,-16,-45+crouch-bob,2);
+    if(carrying){rect(c,suit.r,10,-24+crouch,8,5);rect(c,suit.w,16,-23+crouch,5,4);}
+    c.restore();
+  }
+  function drawSleighScene(c,w,wide,ground,treeY,ms,t,preset){
+    const park=preset==='park',local=ms%route.cycle;
+    const start=wide?Math.min(w-113,Math.round(w*.78)-53):17;
+    const stop=wide?Math.max(77,Math.round(w*.30)-26):6;
+    const approaching=local<route.stop,departing=local>=route.depart;
+    const ride=fraction(local,0,route.stop),travel=ride*ride*(3-2*ride);
+    const x=park?(wide?Math.max(73,Math.round(w*.56)-53):6):mix(start,stop,travel)-Math.round((wide?14:4)*fraction(local,route.depart,route.fade));
+    const fade=local>=route.fade?1-fraction(local,route.fade,route.cycle):ms>=route.cycle&&local<440?local/440:1;
+    const bounce=!park&&(approaching||departing)?Math.round(1.5*Math.sin(t/250)):0,runnerY=ground-1+bounce;
+    c.save();c.globalAlpha=park?1:fade;c.translate(x+107,runnerY);c.scale(-1,1);
+    drawConvoy(c,0,0,t,{rider:park||local<route.stepOff||local>=route.board,loaded:park||approaching,resting:!park&&!approaching&&!departing});
+    c.restore();
+    if(park||approaching)return;
+
+    const dropped=local>=route.place,byTreeX=treeX-5,byTreeY=treeY-10;
+    if(dropped){
+      c.save();c.globalAlpha=fade;deliveryBox(c,byTreeX,byTreeY);
+      if(local<route.place+700)star(c,byTreeX+12,byTreeY-4,2,gold);
+      c.restore();
+    }
+    if(local>=route.board)return;
+    const seatX=x+76,walkToX=byTreeX+22,walkToY=treeY+2;
+    if(local<route.stepOff){
+      const lift=fraction(local,route.stop,route.stepOff);
+      deliveryBox(c,mix(x+94,seatX-20,lift),mix(runnerY-25,runnerY-29,lift));return;
+    }
+    const returning=local>=route.headBack;
+    const walk=fraction(local,returning?route.headBack:route.stepOff,returning?route.board:route.atTree);
+    const santaX=returning?mix(walkToX,seatX,walk):mix(seatX,walkToX,walk);
+    const stepY=ground+3,seatY=runnerY-5;
+    const santaY=returning?mix(walkToY,stepY,walk)+mix(0,seatY-stepY,fraction(walk,.80,1)):
+      mix(stepY,walkToY,walk)+mix(seatY-stepY,0,fraction(walk,0,.22));
+    const placing=fraction(local,route.atTree,route.place),crouch=Math.round(5*Math.sin(Math.PI*placing));
+    drawCourier(c,santaX,santaY,t,{returning,running:walk<1,carrying:!dropped,crouch});
+    if(!dropped){
+      const giftX=mix(santaX-20,byTreeX,placing),giftY=mix(santaY-24,byTreeY,placing);
+      deliveryBox(c,giftX,giftY);
+    }
+  }
+  function treeBank(c,y,ground){
+    // In the tall layout the tree stands on a small drift connected to the road.
+    for(let x=0;x<100;x+=3){
+      const rise=Math.round(((x-treeX)/9)**2),edge=y+2+rise;
+      if(edge>=ground-5)continue;
+      rect(c,'#395b85',x,edge,3,ground-edge-5);
+      rect(c,'#7898bc',x,edge,3,1);
+    }
   }
   function wrap(c,value,max){
     if(c.measureText(value).width<=max)return [value];
@@ -1428,10 +1484,12 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
   // Repeatable positions avoid random flicker and keep title, tree and face clear.
   const stars=Array.from({length:36},(_,i)=>({x:(i*89+17)%251,y:(i*37+9)%103,size:i%7===0?2:1,phase:i*223}));
   const flakes=Array.from({length:42},(_,i)=>({x:(i*61+13)%251,y:(i*29+5)%167,speed:4+(i%6)*2,size:i%11===0?2:1}));
+  const rightFlakes=Array.from({length:29},(_,i)=>({x:(i*61+13)%101,y:(i*47+8)%173,speed:6+(i%5)*2,size:i%5===0?2:i%3===0?1:0}));
   function scene(c,l,ms,status,extent,preset){
     const classic=preset==='classic',{width:w,height:h,wide}=l,x=Math.floor(w/2);
-    const extra=wide?0:h-(classic?190:247),shift=Math.floor(extra*(classic ? .49 : .38));
-    const ground=wide?(classic?101:147):(classic?170:229)+Math.floor(extra*(classic ? .69 : .76)),t=ms%240000;
+    const extra=wide?0:h-(classic?220:247),shift=Math.floor(extra*(classic ? .49 : .38));
+    const ground=wide?(classic?101:147):(classic?188:229)+Math.floor(extra*(classic ? .69 : .76)),t=ms%240000;
+    const treeY=ground+(wide?1:classic?9:-33);
     const {left,top,right,bottom}=extent,skyWidth=right-left,skyHeight=ground-top;
     rect(c,night,left,top,skyWidth,bottom-top);
     const sky=c.createLinearGradient(0,top,0,ground);sky.addColorStop(0,night);sky.addColorStop(1,'#213c64');rect(c,sky,left,top,skyWidth,skyHeight);
@@ -1451,17 +1509,24 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
     }
     // Snow runs behind the illustrations and lettering.
     for(const f of flakes){const y=top+3+Math.floor((f.y+t*f.speed/1000)%(skyHeight-5)),sx=left+3+Math.floor((f.x+4+3*Math.sin(t/1150+f.y))%(skyWidth-6));rect(c,f.size===2?'#b6d5ec':'#6889b3',sx,y,f.size,f.size);}
+    const snowStart=Math.floor(w*.60),snowWidth=right-snowStart-10;
+    for(const f of rightFlakes){
+      const span=skyHeight-9,sx=snowStart+5+Math.round(f.x*snowWidth/101+2*Math.sin(t/1040+f.y));
+      const sy=top+4+Math.floor((f.y*span/173+t*f.speed/1000)%span);
+      if(f.size)star(c,sx,sy,f.size,f.size===2?'#d2e9ff':'#a3c6e5');else rect(c,'#7d9ec4',sx,sy,1,1);
+    }
     for(let i=0;i<15;i++){const px=left+5+(i*37)%(skyWidth-12),py=ground+7+i*11%Math.max(1,bottom-ground-9);rect(c,i%3===0?'#7b9abf':'#47648c',px,py,2+i%3,1);}
-    drawTree(c,33,ground+(wide?1:classic?8:-50),t);
+    if(!wide&&!classic)treeBank(c,treeY,ground);
+    drawTree(c,treeX,treeY,t);
     if(classic)drawClassicSanta(c,wide?w-37:92,ground,t);
-    else drawSleighScene(c,w,wide,ground,ms,t,preset);
+    else drawSleighScene(c,w,wide,ground,treeY,ms,t,preset);
     const starY=wide?12:20+shift;
     rect(c,'#57678d',x-21,starY,12,1);rect(c,'#57678d',x+9,starY,12,1);
     star(c,x,starY,4,gold,cream);star(c,x-26,starY,1,'#a1c9ed');star(c,x+26,starY,1,'#a1c9ed');
     const [merry,christmas]=title.split(' ');
     word(c,merry,x,wide?20:31+shift,3,gold,'#89455a');
     word(c,christmas,x,wide?45:58+shift,2,cream,'#6b4c7b');
-    if(status)drawStatus(c,status,x,wide?68:84+shift);
+    if(status)drawStatus(c,status,x,wide?68:81+shift);
     else {rect(c,'#5c779c',x-16,wide?75:87+shift,32,1);star(c,x,wide?75:87+shift,2,'#9dcbbf');}
     for(const px of [4,w-13]){rect(c,'#7191b5',px,5,9,1);rect(c,'#7191b5',px===4?px:px+8,5,1,7);}
   }
@@ -1686,12 +1751,14 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
   function characterReady(){return characterImage.complete&&characterImage.naturalWidth===1536&&characterImage.naturalHeight===2288;}
   characterImage.addEventListener('load',()=>{invalidate();if(!characterReady())toast('奶龙素材尺寸不正确，请重新下载离线版或联网更新');});
   characterImage.addEventListener('error',()=>{invalidate();toast('奶龙素材加载失败，请联网重试或重新下载离线版');});
-  function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(1,Math.round(rect.width));height=Math.max(1,Math.round(rect.height));const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);pitch=Math.max(2.8,Math.min(6,width/170,height/75));const pattern=document.createElement('canvas');pattern.width=pattern.height=Math.round(pitch*dpr);const p=pattern.getContext('2d');p.fillStyle='#b5ce8620';const dot=Math.max(.6,pitch*dpr*.15);p.fillRect(0,0,dot,dot);bgPattern=ctx.createPattern(pattern,'repeat');dirty=true;cacheKey='';
+  function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(1,Math.round(rect.width));height=Math.max(1,Math.round(rect.height));const dpr=Math.min(2,window.devicePixelRatio||1),pixelsWide=Math.round(width*dpr),pixelsHigh=Math.round(height*dpr);if(canvas.width!==pixelsWide)canvas.width=pixelsWide;if(canvas.height!==pixelsHigh)canvas.height=pixelsHigh;ctx.setTransform(dpr,0,0,dpr,0,0);pitch=Math.max(2.8,Math.min(6,width/170,height/75));const pattern=document.createElement('canvas');pattern.width=pattern.height=Math.round(pitch*dpr);const p=pattern.getContext('2d');p.fillStyle='#b5ce8620';const dot=Math.max(.6,pitch*dpr*.15);p.fillRect(0,0,dot,dot);bgPattern=ctx.createPattern(pattern,'repeat');dirty=true;cacheKey='';
     christmasInsets=null;
     if(presenting&&state.mode==='christmas'){
       const safe=$('christmasSafeArea').getBoundingClientRect();
       christmasInsets={left:safe.left-rect.left,top:safe.top-rect.top,right:rect.right-safe.right,bottom:rect.bottom-safe.bottom};
     }
+    // Resizing resets canvas pixels; repaint this background in the same frame.
+    if(state.mode==='christmas')paintChristmas(performance.now(),christmasMoving());
   }
   if(window.ResizeObserver)new ResizeObserver(resize).observe($('screen'));
   window.addEventListener('resize',resize);
@@ -1721,15 +1788,19 @@ body.present.christmas-mode #christmasSafeArea{display:block;position:absolute;l
   }
   function startLaugh(){if(state.mode!=='nailong')return;if(!characterReady()){toast('奶龙素材尚未加载成功，请稍候或重新加载页面');return;}laughStarted=performance.now();dirty=true;}
   $('laugh').addEventListener('click',startLaugh);
+  const christmasMoving=()=>state.christmasMotion&&!reducedMotion.matches;
+  function paintChristmas(now,moving){
+    canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady,christmasInsets,state.christmasScene);
+  }
   function frame(now){requestAnimationFrame(frame);const festive=state.mode==='christmas';if(document.hidden||now-lastFrame<(festive?62:48))return;lastFrame=now;
     if(festive){
-      const moving=state.christmasMotion&&!reducedMotion.matches;if(!dirty&&!moving)return;
-      canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady,christmasInsets,state.christmasScene);
+      const moving=christmasMoving();if(!dirty&&!moving)return;
+      paintChristmas(now,moving);
       if(dirty){
         delete canvas.dataset.animation;
         const note=state.christmasNote.trim(),label=X.title+(note?' · '+note:'');
         canvas.setAttribute('aria-label',label);$('screenReader').textContent=label;
-        const sceneLabel=({patrol:'慢速巡游',park:'原地动画',classic:'经典无鹿'})[state.christmasScene];
+        const sceneLabel=({patrol:'送礼巡游',park:'原地动画',classic:'经典无鹿'})[state.christmasScene];
         $('previewInfo').textContent=moving?'圣诞模式 · '+sceneLabel:'圣诞模式 · 静态展示';$('displayHint').textContent='像素圣诞贺卡 · 可自定义状态';
       }
       dirty=false;return;

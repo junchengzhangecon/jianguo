@@ -95,12 +95,14 @@
   function characterReady(){return characterImage.complete&&characterImage.naturalWidth===1536&&characterImage.naturalHeight===2288;}
   characterImage.addEventListener('load',()=>{invalidate();if(!characterReady())toast('奶龙素材尺寸不正确，请重新下载离线版或联网更新');});
   characterImage.addEventListener('error',()=>{invalidate();toast('奶龙素材加载失败，请联网重试或重新下载离线版');});
-  function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(1,Math.round(rect.width));height=Math.max(1,Math.round(rect.height));const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);pitch=Math.max(2.8,Math.min(6,width/170,height/75));const pattern=document.createElement('canvas');pattern.width=pattern.height=Math.round(pitch*dpr);const p=pattern.getContext('2d');p.fillStyle='#b5ce8620';const dot=Math.max(.6,pitch*dpr*.15);p.fillRect(0,0,dot,dot);bgPattern=ctx.createPattern(pattern,'repeat');dirty=true;cacheKey='';
+  function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(1,Math.round(rect.width));height=Math.max(1,Math.round(rect.height));const dpr=Math.min(2,window.devicePixelRatio||1),pixelsWide=Math.round(width*dpr),pixelsHigh=Math.round(height*dpr);if(canvas.width!==pixelsWide)canvas.width=pixelsWide;if(canvas.height!==pixelsHigh)canvas.height=pixelsHigh;ctx.setTransform(dpr,0,0,dpr,0,0);pitch=Math.max(2.8,Math.min(6,width/170,height/75));const pattern=document.createElement('canvas');pattern.width=pattern.height=Math.round(pitch*dpr);const p=pattern.getContext('2d');p.fillStyle='#b5ce8620';const dot=Math.max(.6,pitch*dpr*.15);p.fillRect(0,0,dot,dot);bgPattern=ctx.createPattern(pattern,'repeat');dirty=true;cacheKey='';
     christmasInsets=null;
     if(presenting&&state.mode==='christmas'){
       const safe=$('christmasSafeArea').getBoundingClientRect();
       christmasInsets={left:safe.left-rect.left,top:safe.top-rect.top,right:rect.right-safe.right,bottom:rect.bottom-safe.bottom};
     }
+    // Resizing resets canvas pixels; repaint this background in the same frame.
+    if(state.mode==='christmas')paintChristmas(performance.now(),christmasMoving());
   }
   if(window.ResizeObserver)new ResizeObserver(resize).observe($('screen'));
   window.addEventListener('resize',resize);
@@ -130,15 +132,19 @@
   }
   function startLaugh(){if(state.mode!=='nailong')return;if(!characterReady()){toast('奶龙素材尚未加载成功，请稍候或重新加载页面');return;}laughStarted=performance.now();dirty=true;}
   $('laugh').addEventListener('click',startLaugh);
+  const christmasMoving=()=>state.christmasMotion&&!reducedMotion.matches;
+  function paintChristmas(now,moving){
+    canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady,christmasInsets,state.christmasScene);
+  }
   function frame(now){requestAnimationFrame(frame);const festive=state.mode==='christmas';if(document.hidden||now-lastFrame<(festive?62:48))return;lastFrame=now;
     if(festive){
-      const moving=state.christmasMotion&&!reducedMotion.matches;if(!dirty&&!moving)return;
-      canvas.dataset.christmasLayout=drawChristmas(ctx,width,height,moving?Math.max(0,now-scrollOrigin):0,state.christmasNote,fontReady,christmasInsets,state.christmasScene);
+      const moving=christmasMoving();if(!dirty&&!moving)return;
+      paintChristmas(now,moving);
       if(dirty){
         delete canvas.dataset.animation;
         const note=state.christmasNote.trim(),label=X.title+(note?' · '+note:'');
         canvas.setAttribute('aria-label',label);$('screenReader').textContent=label;
-        const sceneLabel=({patrol:'慢速巡游',park:'原地动画',classic:'经典无鹿'})[state.christmasScene];
+        const sceneLabel=({patrol:'送礼巡游',park:'原地动画',classic:'经典无鹿'})[state.christmasScene];
         $('previewInfo').textContent=moving?'圣诞模式 · '+sceneLabel:'圣诞模式 · 静态展示';$('displayHint').textContent='像素圣诞贺卡 · 可自定义状态';
       }
       dirty=false;return;
